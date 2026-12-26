@@ -301,6 +301,7 @@ export type Database = {
           is_admin: boolean | null
           level: string | null
           referral_code: string | null
+          study_progress: Json | null
           wallet_balance: number
         }
         ComputedFields: never
@@ -312,6 +313,7 @@ export type Database = {
           is_admin?: boolean | null
           level?: string | null
           referral_code?: string | null
+          study_progress?: Json | null
           wallet_balance?: number
         }
         Update: {
@@ -322,6 +324,7 @@ export type Database = {
           is_admin?: boolean | null
           level?: string | null
           referral_code?: string | null
+          study_progress?: Json | null
           wallet_balance?: number
         }
         Relationships: []
@@ -584,6 +587,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      update_study_progress: {
+        Args: { p_user_id: string; p_operation: string; p_course_id: string; p_question_index: number }
+        Returns: undefined
+      }
       credit_ambassador_wallet: {
         Args: { ambassador_id: string; credit_amount: number }
         Returns: undefined

@@ -1,11 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
-import { User, Settings, Megaphone } from "lucide-react";
-import { Button } from "./ui/button";
-import sovereignKey from "@/assets/sovereign-key.png";
-import { Avatar, AvatarFallback } from "./ui/avatar";
+import { Menu, X } from "lucide-react";
+import { useState } from "react";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useRole } from "@/hooks/useRole";
-import { cn } from "@/lib/utils";
 
 interface HeaderProps {
   isLoggedIn?: boolean;
@@ -16,87 +13,34 @@ export function Header({ isLoggedIn = false, userName }: HeaderProps) {
   const { isAdmin } = useAdmin();
   const { isAmbassador } = useRole();
   const location = useLocation();
-  
-  const initials = userName
-    ? userName
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "U";
-
+  const [menuOpen, setMenuOpen] = useState(false);
+  const links = isLoggedIn ? [
+    ["/dashboard", "Courses"], ["/library", "Library"], ["/quiz-hub", "Quizzes"],
+    ...(isAmbassador ? [["/ambassador", "Ambassador"]] : []),
+    ...(isAdmin ? [["/admin", "Admin"]] : []),
+    ["/profile", "Account"],
+  ] : [["/login", "Sign in"], ["/signup", "Get started"]];
+  const nav = (mobile: boolean) => links.map(([to, label]) => (
+    <Link key={to} to={to} onClick={() => setMenuOpen(false)}
+      className={"app-nav-link" + (location.pathname === to ? " active" : "") + (!isLoggedIn && to === "/signup" ? " nav-cta" : "")}
+      aria-current={location.pathname === to ? "page" : undefined}>
+      {label === "Account" && !mobile ? (userName?.split(" ")[0] || "Account") : label}
+    </Link>
+  ));
   return (
-    <header className="sticky top-0 z-40 glass shadow-sm border-b border-border/60">
-      <div className="container flex items-center justify-between h-16">
-        <Link to={isLoggedIn ? "/dashboard" : "/"} className="flex items-center gap-2">
-          <div className="w-9 h-9 flex items-center justify-center">
-            <img src={sovereignKey} alt="LCU Prep" className="w-7 h-7 object-contain" style={{ filter: 'brightness(0)' }} />
-          </div>
-          <span className="font-display font-bold text-lg text-foreground">LCU Prep</span>
+    <header className="app-header">
+      <div className="app-header-inner">
+        <Link className="app-brand" to={isLoggedIn ? "/dashboard" : "/"} onClick={() => setMenuOpen(false)}>
+          <span className="app-brand-icon"><img src="/lcu-prep-mark.svg" alt="" /></span>
+          <span>LCU Prep</span>
         </Link>
-
-        {isLoggedIn ? (
-          <div className="flex items-center gap-1">
-            {/* Desktop nav links */}
-            <nav className="hidden md:flex items-center gap-1 mr-2">
-              <Link to="/dashboard">
-                <Button variant="ghost" size="sm" className={cn(
-                  "text-sm",
-                  location.pathname === "/dashboard" || location.pathname.startsWith("/course/")
-                    ? "text-foreground font-semibold"
-                    : "text-muted-foreground"
-                )}>
-                  Home
-                </Button>
-              </Link>
-              <Link to="/library">
-                <Button variant="ghost" size="sm" className={cn(
-                  "text-sm",
-                  location.pathname === "/library"
-                    ? "text-foreground font-semibold"
-                    : "text-muted-foreground"
-                )}>
-                  Library
-                </Button>
-              </Link>
-            </nav>
-            
-            {isAmbassador && (
-              <Link to="/ambassador">
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <Megaphone className="w-4 h-4" />
-                  <span className="hidden sm:inline">Ambassador</span>
-                </Button>
-              </Link>
-            )}
-            {isAdmin && (
-              <Link to="/admin">
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <Settings className="w-4 h-4" />
-                  <span className="hidden sm:inline">Admin</span>
-                </Button>
-              </Link>
-            )}
-            <Link to="/profile">
-              <Button variant="ghost" size="sm" className="gap-2">
-                <Avatar className="w-7 h-7">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-xs font-display">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="hidden sm:inline">{userName?.split(" ")[0] || "Profile"}</span>
-              </Button>
-            </Link>
-          </div>
-        ) : (
-          <Link to="/login">
-            <Button variant="ghost" size="sm">
-              Sign in
-            </Button>
-          </Link>
-        )}
+        <nav className="app-desktop-nav" aria-label="Main navigation">{nav(false)}</nav>
+        <button className="app-menu-button" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
       </div>
+      {menuOpen && <nav className="app-mobile-nav" aria-label="Mobile navigation">{nav(true)}</nav>}
     </header>
   );
 }

@@ -1,311 +1,78 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GraduationCap, ArrowLeft, Loader2, Eye, EyeOff, Check, ChevronsUpDown } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { AuthLayout } from "@/components/AuthLayout";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { levels } from "@/data/courses";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { cn } from "@/lib/utils";
-import { facultyCategories, allDepartments } from "@/data/departments";
-import { GoogleSignInButton } from "@/components/GoogleSignInButton";
-import { supabase } from "@/integrations/supabase/client";
+import { facultyCategories } from "@/data/departments";
 
 export default function Signup() {
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    faculty: "", // We keep this key 'faculty' so the database still works
-    level: "",
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [departmentOpen, setDepartmentOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState({ email: "", password: "", confirm: "", fullName: "", faculty: "", level: "" });
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
   const { signup } = useAuth();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/dashboard";
   const { toast } = useToast();
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  function field(key: keyof typeof form, value: string) { setForm(current => ({ ...current, [key]: value })); }
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    
-    if (!formData.faculty || !formData.level) {
-      toast({
-        title: "Missing information",
-        description: "Please select your department and level.",
-        variant: "destructive",
-      });
+    if (step === 1) {
+      setStep(2);
       return;
     }
-
-    if (formData.password !== formData.confirmPassword) {
-      toast({
-        title: "Passwords don't match",
-        description: "Please make sure your passwords match.",
-        variant: "destructive",
-      });
+    if (step === 2) {
+      if (form.password.length < 6 || form.password !== form.confirm) {
+        toast({ title: "Check your password", description: "Use at least six characters and make sure both passwords match.", variant: "destructive" });
+        return;
+      }
+      setStep(3);
       return;
     }
-
-    if (formData.password.length < 6) {
-      toast({
-        title: "Password too short",
-        description: "Password must be at least 6 characters.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsLoading(true);
-    
-    const { error } = await signup({
-      fullName: formData.fullName,
-      email: formData.email,
-      password: formData.password,
-      faculty: formData.faculty,
-      level: formData.level,
-    });
-    
-    if (error) {
-      toast({
-        title: "Signup failed",
-        description: error.message || "Please try again.",
-        variant: "destructive",
-      });
-      setIsLoading(false);
-      return;
-    }
-    
-    toast({
-      title: "Account created!",
-      description: "Welcome to LCU Prep!",
-    });
-    navigate(redirectTo);
-    setIsLoading(false);
-  };
-
-  return (
-    <div className="min-h-screen bg-background flex">
-      {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-navy p-12 flex-col justify-between">
-        <Link to="/" className="flex items-center gap-2 text-primary-foreground">
-          <ArrowLeft className="w-4 h-4" />
-          Back to home
-        </Link>
-        
-        <div>
-          <div className="w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center mb-8">
-            <GraduationCap className="w-8 h-8 text-primary" />
-          </div>
-          <h1 className="text-4xl font-bold text-primary-foreground mb-4">
-            Start your exam prep journey
-          </h1>
-          <p className="text-lg text-primary-foreground/70">
-            Join thousands of students achieving first-class results.
-          </p>
-        </div>
-        
-        <p className="text-sm text-primary-foreground/50">
-          © 2025 LCU Prep
-        </p>
-      </div>
-
-      {/* Right Panel - Form */}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-md">
-          <Link to="/" className="lg:hidden flex items-center gap-2 text-muted-foreground mb-8">
-            <ArrowLeft className="w-4 h-4" />
-            Back
-          </Link>
-          
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-foreground mb-2">Create account</h2>
-            <p className="text-muted-foreground">
-              Enter your details to get started
-            </p>
-          </div>
-
-
-          <GoogleSignInButton label="Sign up with Google" />
-
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-border" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-3 text-muted-foreground tracking-widest font-mono">or</span>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name</Label>
-              <Input
-                id="fullName"
-                type="text"
-                placeholder="John Doe"
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                required
-                className="h-12"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                required
-                className="h-12"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  required
-                  className="h-12 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <div className="relative">
-                <Input
-                  id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  required
-                  className="h-12 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Department</Label>
-                <Popover open={departmentOpen} onOpenChange={setDepartmentOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={departmentOpen}
-                      className="h-12 w-full justify-between font-normal"
-                    >
-                      <span className="truncate">
-                        {formData.faculty || "Select..."}
-                      </span>
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Search department..." />
-                      <CommandList className="max-h-[300px]">
-                        <CommandEmpty>No department found.</CommandEmpty>
-                        {facultyCategories.map((category) => (
-                          <CommandGroup key={category.name} heading={category.name}>
-                            {category.departments.map((dept) => (
-                              <CommandItem
-                                key={dept}
-                                value={dept}
-                                onSelect={() => {
-                                  setFormData({ ...formData, faculty: dept });
-                                  setDepartmentOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    formData.faculty === dept ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                                {dept}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        ))}
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Level</Label>
-                <Select
-                  value={formData.level}
-                  onValueChange={(value) => setFormData({ ...formData, level: value })}
-                >
-                  <SelectTrigger className="h-12">
-                    <SelectValue placeholder="Select" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {levels.map((level) => (
-                      <SelectItem key={level} value={level}>
-                        {level}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full h-12" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Creating account...
-                </>
-              ) : (
-                'Create account'
-              )}
-            </Button>
-          </form>
-
-          <p className="text-center text-sm text-muted-foreground mt-8">
-            Already have an account?{' '}
-            <Link to="/login" className="text-primary font-medium hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+    if (!form.faculty || !form.level) return;
+    setBusy(true);
+    try {
+      const { error } = await signup({ email: form.email, password: form.password, fullName: form.fullName, faculty: form.faculty, level: form.level });
+      if (error) {
+        toast({ title: "Sign up failed", description: error.message, variant: "destructive" });
+        return;
+      }
+      toast({ title: "Account created", description: "Check your email if confirmation is required." });
+      navigate(params.get("redirect") || "/dashboard");
+    } finally { setBusy(false); }
+  }
+  return <AuthLayout title={step === 1 ? "Create your account" : step === 2 ? "Choose a password" : "Your study details"}
+    description={step === 1 ? "Get started with your LCU Prep account." : step === 2 ? "Use at least six characters." : "Choose your department and level to find your courses."}
+    step={step} steps={3}>
+    {step === 1 && <><GoogleSignInButton /><div className="auth-divider"><span>or</span></div></>}
+    <form className="auth-form" onSubmit={submit}>
+      {step === 1 && <>
+        <label>Email address<input type="email" autoComplete="email" required placeholder="you@example.com" value={form.email} onChange={e => field("email", e.target.value)} /></label>
+      </>}
+      {step === 2 && <>
+        <label>Password<span className="auth-password"><input type={show ? "text" : "password"} autoComplete="new-password" required value={form.password} onChange={e => field("password", e.target.value)} />
+          <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+        </span></label>
+        <label>Confirm password<input type={show ? "text" : "password"} autoComplete="new-password" required value={form.confirm} onChange={e => field("confirm", e.target.value)} /></label>
+      </>}
+      {step === 3 && <>
+        <label>Full name<input autoComplete="name" required value={form.fullName} onChange={e => field("fullName", e.target.value)} /></label>
+        <label>Department<select required value={form.faculty} onChange={e => field("faculty", e.target.value)}>
+          <option value="">Select your department</option>
+          {facultyCategories.map(category => <optgroup key={category.name} label={category.name}>
+            {category.departments.map(dept => <option key={dept} value={dept}>{dept}</option>)}
+          </optgroup>)}
+        </select></label>
+        <label>Level<select required value={form.level} onChange={e => field("level", e.target.value)}>
+          <option value="">Select your level</option>{levels.map(level => <option key={level}>{level}</option>)}
+        </select></label>
+      </>}
+      <button className="student-button" disabled={busy} type="submit">{busy ? "Creating account…" : step < 3 ? "Continue" : "Create account"} <ArrowRight size={18} /></button>
+      {step > 1 && <button className="student-text-link" type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={16} /> Back</button>}
+    </form>
+    {step === 1 && <p className="auth-alternate">Already have an account? <Link to={"/login" + (params.toString() ? "?" + params.toString() : "")}>Sign in</Link></p>}
+  </AuthLayout>;
 }

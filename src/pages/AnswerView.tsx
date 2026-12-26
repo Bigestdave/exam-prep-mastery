@@ -1,453 +1,94 @@
-import { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { Header } from "@/components/Header";
-import { Button } from "@/components/ui/button";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCourses } from "@/hooks/useCourses";
 import { useCourseQuestions } from "@/hooks/useCourseQuestions";
-import { ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { TextShimmer } from "@/components/ui/text-shimmer";
-import { useQuizData } from "@/hooks/useQuizData";
+import { useStudyProgress } from "@/hooks/useStudyProgress";
 import { renderWithMath } from "@/lib/renderWithMath";
+
+export function AnswerText({ text }: { text: string }) {
+  return <div className="reader-prose">{text.split(/(?=^###\s)/m).map((part, index) => {
+    const trimmed = part.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith("### ")) {
+      const [heading, ...lines] = trimmed.split("\n");
+      return <section key={index}><h2>{heading.slice(4)}</h2><div>{renderWithMath(lines.join("\n").trim())}</div></section>;
+    }
+    return <section key={index}>{renderWithMath(trimmed)}</section>;
+  })}</div>;
+}
 
 export default function AnswerView() {
   const { id, questionId } = useParams<{ id: string; questionId: string }>();
-  const { user, profile, isLoading, purchases } = useAuth();
+  const index = Number(questionId);
+  const { user, isLoading, purchases } = useAuth();
   const { getCourseById, isLoading: coursesLoading } = useCourses();
-  const { questions, isLoading: questionsLoading, getQuestionByIndex } = useCourseQuestions(id);
+  const { questions, isLoading: questionsLoading, error, refetch } = useCourseQuestions(id);
+  const progress = useStudyProgress(user?.id);
   const navigate = useNavigate();
-
+  const [showAnswer, setShowAnswer] = useState(false);
   const course = id ? getCourseById(id) : undefined;
-  const questionIndex = questionId ? parseInt(questionId) : 0;
-  const isOwned = id ? purchases.includes(id) : false;
-  const isFreePreview = questionIndex === 0;
-  const question = getQuestionByIndex(questionIndex);
-  const { hasQuizData } = useQuizData(id);
-  const [paperMode, setPaperMode] = useState(false);
-  const touchStartX = useRef<number | null>(null);
-  const touchStartY = useRef<number | null>(null);
-
-  const handleToggle = () => {
-    setPaperMode(!paperMode);
-  };
+  const question = questions.find(q => q.question_index === index);
+  const owned = !!id && purchases.includes(id);
+  const mark = useMemo(() => id && course && question ? {
+    courseId: id, index, code: course.code, prompt: question.question_text
+  } : null, [id, index, course, question]);
 
   useEffect(() => {
-    if (paperMode) {
-      document.documentElement.classList.add("paper-mode-active");
-    } else {
-      document.documentElement.classList.remove("paper-mode-active");
-    }
-    return () => {
-      document.documentElement.classList.remove("paper-mode-active");
-    };
-  }, [paperMode]);
-
+    if (!isLoading && !user) navigate("/login", { replace: true });
+    else if (!isLoading && user && !questionsLoading && !coursesLoading && index !== 0 && !owned)
+      navigate("/course/" + id, { replace: true });
+  }, [isLoading, user, questionsLoading, coursesLoading, index, owned, id, navigate]);
+  useEffect(() => { setShowAnswer(false); window.scrollTo(0, 0); }, [id, index]);
   useEffect(() => {
-    if (!isLoading && !user) navigate("/login");
-  }, [user, isLoading, navigate]);
-
-  useEffect(() => {
-    if (!isLoading && !questionsLoading && user && course && !isOwned && !isFreePreview) {
-      navigate(`/course/${id}`);
-    }
-  }, [isLoading, questionsLoading, user, course, isOwned, isFreePreview, id, navigate]);
-
-  // Tap edges + swipe gestures to navigate
-  const goPrev = () => {
-    if (questionIndex > 0) navigate(`/course/${id}/answer/${questionIndex - 1}`);
-  };
-  const goNext = () => {
-    if (!isOwned) return; // guard preview
-    if (questionIndex < questions.length - 1) navigate(`/course/${id}/answer/${questionIndex + 1}`);
-  };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") goPrev();
-      if (e.key === "ArrowRight") goNext();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    if (mark && user && (index === 0 || owned)) progress.visit(mark);
+    // Record a visit when the question changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [questionIndex, questions.length, isOwned, id]);
+  }, [mark, user?.id, owned]);
 
-  const onTouchStart = (e: React.TouchEvent) => {
-    // Don't hijack horizontal scroll inside wide math equations
-    if ((e.target as Element).closest?.('.katex-display')) {
-      touchStartX.current = null;
-      touchStartY.current = null;
-      return;
-    }
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
-  const onTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current == null || touchStartY.current == null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    const dy = e.changedTouches[0].clientY - touchStartY.current;
-    touchStartX.current = null;
-    touchStartY.current = null;
-    if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return; // require horizontal swipe
-    if (dx < 0) goNext();
-    else goPrev();
-  };
-
-  if (isLoading || coursesLoading || questionsLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header isLoggedIn userName="" />
-        <main className="container py-8 px-4 max-w-3xl">
-          <TextShimmer className="text-sm font-display font-semibold mb-6" duration={1.2}>Fetching answer</TextShimmer>
-          <div className="bg-card rounded-3xl p-6 md:p-10 shadow-card border border-border mb-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="h-4 w-20 bg-muted rounded animate-pulse"></div>
-            </div>
-            <div className="h-8 w-full bg-secondary rounded-lg animate-pulse mb-3"></div>
-            <div className="h-6 w-3/4 bg-muted rounded-lg animate-pulse mb-8"></div>
-            <div className="space-y-4">
-              <div className="h-4 w-full bg-muted rounded animate-pulse"></div>
-              <div className="h-4 w-full bg-muted rounded animate-pulse"></div>
-              <div className="h-4 w-5/6 bg-muted rounded animate-pulse"></div>
-              <div className="h-4 w-full bg-muted rounded animate-pulse"></div>
-              <div className="h-4 w-4/5 bg-muted rounded animate-pulse"></div>
-            </div>
-          </div>
-          <div className="flex items-center justify-between pb-20">
-            <div className="h-10 w-28 bg-muted rounded-xl animate-pulse"></div>
-            <div className="h-10 w-32 bg-secondary rounded-xl animate-pulse"></div>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  if (!user || !course || !question) return null;
-
-  // --- RENDER ANSWER TEXT ---
-  const renderAnswer = (text: string) => {
-    if (!text) return null;
-
-    // Split the text into segments by ### headers
-    const segments = text.split(/(?=### )/g);
-
-    return segments.map((segment, index) => {
-      const trimmed = segment.trim();
-      if (!trimmed) return null;
-
-      if (trimmed.startsWith('### ')) {
-        const lines = trimmed.split('\n');
-        const headerLine = lines[0].replace('### ', '').trim();
-        const bodyText = lines.slice(1).join('\n').trim();
-
-        const headerUpper = headerLine.toUpperCase();
-
-        if (headerUpper.includes('EXPLANATION') || headerUpper.includes('WHY THIS IS CORRECT')) {
-          return (
-            <div
-              key={index}
-              className="mb-12 relative"
-            >
-              <div className="chapter-mark mb-5">
-                <span className="label">EXPLANATION</span>
-                <div className="rule"></div>
-              </div>
-              <div className="prose-content text-foreground/80 leading-relaxed font-serif text-base md:text-lg whitespace-pre-wrap">
-                {renderWithMath(bodyText)}
-              </div>
-            </div>
-          );
-        } else if (headerUpper.includes('KEY POINTS') || headerUpper.includes('POINTS TO REMEMBER')) {
-          return (
-            <div
-              key={index}
-              className="mb-12 relative"
-            >
-              <div className="chapter-mark mb-5">
-                <span className="label">KEY POINTS TO REMEMBER</span>
-                <div className="rule"></div>
-              </div>
-              <div className="prose-content text-foreground/80 leading-relaxed font-serif text-base md:text-lg whitespace-pre-wrap">
-                {renderWithMath(bodyText)}
-              </div>
-            </div>
-          );
-        } else if (headerUpper.includes('EXAM WRITING TIP') || headerUpper.includes('EXAM TIP')) {
-          return (
-            <div
-              key={index}
-              className="mb-12 relative"
-            >
-              <div className="chapter-mark mb-5">
-                <span className="label">EXAM WRITING TIP</span>
-                <div className="rule"></div>
-              </div>
-              <div className="prose-content text-foreground/80 leading-relaxed font-serif text-base md:text-lg whitespace-pre-wrap">
-                {renderWithMath(bodyText)}
-              </div>
-            </div>
-          );
-        } else {
-          // Sub-answer style
-          let partLabel = "";
-          const matchPart = headerLine.match(/\b(part\s+)?(\d+[a-z]|[a-z])\b/i);
-          if (matchPart) {
-            partLabel = matchPart[2].toUpperCase();
-          }
-
-          return (
-            <div
-              key={index}
-              className="mb-12 p-8 bg-card/40 border border-border/50 rounded-2xl shadow-sm transition-all duration-300 relative overflow-hidden"
-            >
-              <div className="flex items-center justify-between mb-5 border-b border-border/40 pb-3">
-                <span className="text-xs font-bold uppercase tracking-widest font-display text-muted-foreground">
-                  {headerLine}
-                </span>
-                {partLabel && (
-                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-mono bg-secondary/50 px-2 py-0.5 rounded-sm">
-                    PART {partLabel}
-                  </span>
-                )}
-              </div>
-              <div className="text-foreground/90 leading-relaxed font-serif text-base md:text-lg whitespace-pre-wrap">
-                {renderWithMath(bodyText)}
-              </div>
-            </div>
-          );
-        }
-      }
-
-      // Default segment (direct answer before any headers, or legacy text)
-      const percentParts = trimmed.split(/(%%%[\s\S]*?%%%)/g);
-      return percentParts.map((part, pIdx) => {
-        const trimmedPart = part.trim();
-        if (!trimmedPart) return null;
-
-        if (trimmedPart.startsWith('%%%') && trimmedPart.endsWith('%%%')) {
-          const expText = trimmedPart.slice(3, -3).trim();
-          return (
-            <div
-              key={`exp-${index}-${pIdx}`}
-              className="mb-12 relative"
-            >
-              <div className="chapter-mark mb-5">
-                <span className="label">EXPLANATION</span>
-                <div className="rule"></div>
-              </div>
-              <div className="prose-content text-foreground/80 leading-relaxed font-serif text-base md:text-lg whitespace-pre-wrap">
-                {renderWithMath(expText)}
-              </div>
-            </div>
-          );
-        }
-
-        return (
-          <div
-            key={`text-${index}-${pIdx}`}
-            className="text-foreground/90 leading-relaxed font-serif text-base md:text-lg mb-8 whitespace-pre-wrap px-1"
-          >
-            {renderWithMath(trimmedPart)}
-          </div>
-        );
-      });
-    });
-  };
-
-  // --- WATERMARK COMPONENT ---
-  const WatermarkOverlay = () => (
-    <div className="fixed inset-0 z-50 pointer-events-none overflow-hidden flex items-center justify-center">
-      <div className="grid grid-cols-2 gap-20 rotate-[-30deg] scale-150 opacity-[0.025]">
-        {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className="text-xl font-black text-foreground whitespace-nowrap select-none">
-            {profile?.full_name?.toUpperCase() || user.email}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-
+  if (isLoading || coursesLoading || questionsLoading) return <div className="student-page"><main className="student-narrow">Loading question…</main></div>;
+  if (!user || (index !== 0 && !owned)) return null;
+  if (error || !course || !question || !mark) return <div className="student-page"><main className="student-narrow">
+    <h1>Question unavailable</h1>
+    <p className="student-muted">{error ? "Check your connection and try again." : "This question could not be found."}</p>
+    {error && <button className="student-button" onClick={() => void refetch()}>Try again</button>}
+    <Link className="student-text-link" to={id ? "/course/" + id : "/dashboard"}><ArrowLeft size={17} /> Back to course</Link>
+  </main></div>;
+  const position = questions.findIndex(q => q.question_index === index);
+  const previous = position > 0 ? questions[position - 1] : undefined;
+  const next = position >= 0 ? questions[position + 1] : undefined;
   return (
-    <div className={`min-h-screen bg-background relative overflow-hidden page-enter transition-all duration-500 ${
-      paperMode ? 'paper-mode-active' : ''
-    }`}>
-      <style>{`
-        .paper-mode-active {
-          background-color: #F8F5EE !important;
-          background-image: none !important;
-        }
-        .paper-mode-active body {
-          background-color: #F8F5EE !important;
-          background-image: none !important;
-          color: #2E251B !important;
-        }
-        .paper-mode-active .bg-card {
-          background-color: #FFFDF9 !important;
-          border-color: #E8E0D0 !important;
-          color: #2E251B !important;
-          box-shadow: none !important;
-        }
-        .paper-mode-active .text-foreground\\/80,
-        .paper-mode-active .text-foreground\\/90 {
-          color: #3D3327 !important;
-        }
-        .paper-mode-active .label {
-          color: #8C7861 !important;
-        }
-        .paper-mode-active .rule {
-          background-color: #E8E0D0 !important;
-        }
-        .paper-mode-active .border-border\\/40,
-        .paper-mode-active .border-border\\/50 {
-          border-color: #E8E0D0 !important;
-        }
-        .paper-mode-active h1,
-        .paper-mode-active h2,
-        .paper-mode-active h3 {
-          color: #2E251B !important;
-        }
-      `}</style>
-      
-      {user && <WatermarkOverlay />}
-      
-      <Header isLoggedIn userName={profile?.full_name || ''} />
-      
-      <main
-        className="container py-8 px-4 max-w-3xl relative z-10"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        {/* Persistent Header Navigation */}
-        <div className="flex items-center justify-between mb-4 px-1">
-          <Link to={`/course/${id}`} className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground font-medium text-sm transition-colors">
-            <ArrowLeft className="w-4 h-4" /> Back to {course.code}
-          </Link>
+    <div className="student-page reader-page">
+      <header className="reader-header">
+        <div className="reader-header-inner">
+          <Link className="student-icon-button" aria-label="Back to course" to={"/course/" + id}><ArrowLeft size={21} /></Link>
+          <div className="reader-course-title"><strong>{course.code}</strong><span>{course.title}</span></div>
+          <button type="button" className={"student-icon-button" + (progress.isSaved(mark) ? " selected" : "")}
+            aria-label={progress.isSaved(mark) ? "Remove saved question" : "Save question"}
+            aria-pressed={progress.isSaved(mark)} onClick={() => progress.toggle(mark)}>
+            <Bookmark size={20} fill={progress.isSaved(mark) ? "currentColor" : "none"} />
+          </button>
         </div>
-
-        {/* Progress Bar */}
-        <div className="w-full h-1 bg-secondary rounded-full overflow-hidden mb-6">
-          <div
-            className="h-full bg-accent transition-all duration-500 ease-out"
-            style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }}
-          />
-        </div>
-
-        {/* Question Card */}
-        <div
-          className={`rounded-3xl p-6 md:p-10 shadow-card border mb-8 transition-all duration-500 ease-in-out ${
-            paperMode
-              ? 'bg-[#FFFBF0] border-[#E8E0D0]'
-              : 'bg-card border-border'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <span className={`text-xs font-display font-bold uppercase tracking-wider transition-colors duration-500 ${paperMode ? 'text-[#1C1917]/50' : 'text-muted-foreground'}`}>
-                Question {questionIndex + 1}
-              </span>
-              {isFreePreview && !isOwned && <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-badge-free-bg text-badge-free-text font-display">FREE PREVIEW</span>}
-            </div>
-
-            {/* Paper Mode Toggle */}
-            <div className="relative">
-              <button
-                onClick={handleToggle}
-                className={`relative flex items-center justify-center w-9 h-9 rounded-xl text-sm font-serif font-bold transition-all duration-300 ${
-                  paperMode
-                    ? 'bg-foreground text-background shadow-md'
-                    : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
-                }`}
-                title={paperMode ? 'Switch to Default Mode' : 'Switch to Paper Mode'}
-              >
-                Aa
-              </button>
-            </div>
-          </div>
-          {/* Clean Editorial Question */}
-          <div className="mb-10 px-1 border-b border-border/30 pb-6">
-            <h1 className="text-xl md:text-2xl font-display font-bold leading-snug text-foreground">
-              {renderWithMath(question.question_text)}
-            </h1>
-          </div>
-
-          <div className="prose-content relative">
-            {renderAnswer(question.answer_text)}
-          </div>
-        </div>
-
-        {/* WhatsApp-story style tap zones */}
-        <button
-          aria-label="Previous question"
-          onClick={goPrev}
-          disabled={questionIndex === 0}
-          className="fixed left-0 top-44 bottom-0 w-[22vw] z-10 md:hidden disabled:opacity-0 bg-transparent"
-        />
-        <button
-          aria-label="Next question"
-          onClick={goNext}
-          disabled={!isOwned || questionIndex >= questions.length - 1}
-          className="fixed right-0 top-44 bottom-0 w-[22vw] z-10 md:hidden disabled:opacity-0 bg-transparent"
-        />
-        {/* Footer Navigation Group */}
-        <div className="flex items-center justify-between pb-20 mt-8 pt-8 border-t border-border/40 px-1">
-          <Button
-            variant="outline"
-            onClick={goPrev}
-            disabled={questionIndex === 0}
-            className="gap-2 rounded-xl font-display font-bold border-border hover:bg-secondary/40 transition-all h-10 px-4"
-          >
-            <ChevronLeft className="w-4 h-4" /> <span className="hidden sm:inline">Previous</span>
-          </Button>
-
-          <NextButton 
-            hasNext={hasNext(questionIndex, questions.length)} 
-            isOwned={isOwned} 
-            id={id!}
-            hasQuiz={hasQuizData}
-            onClick={goNext}
-          />
-        </div>
+      </header>
+      <main className="reader-content">
+        <div className="reader-meta"><span>Question {position + 1} of {questions.length}</span>{index === 0 && <span className="reader-free">Free preview</span>}</div>
+        <h1>{renderWithMath(question.question_text)}</h1>
+        {!showAnswer && <div className="reader-recall"><BookOpen size={24} /><p>Try answering from memory, then reveal the answer.</p></div>}
+        {showAnswer && <AnswerText text={question.answer_text || "An answer is not available yet."} />}
       </main>
+      <footer className="reader-footer">
+        <div className="reader-footer-inner">
+          <button type="button" className="student-text-link" onClick={() => setShowAnswer(!showAnswer)}>
+            {showAnswer ? <EyeOff size={17} /> : <Eye size={17} />}{showAnswer ? "Hide answer" : "Show answer"}
+          </button>
+          <div className="reader-pagination">
+            {previous && <Link className="student-icon-button" aria-label="Previous question" to={`/course/${id}/answer/${previous.question_index}`}><ArrowLeft size={18} /></Link>}
+            {next && owned ? <Link className="student-button" to={`/course/${id}/answer/${next.question_index}`}>Next question <ArrowRight size={17} /></Link>
+              : <Link className="student-button" to={"/course/" + id}>Course <ArrowRight size={17} /></Link>}
+          </div>
+        </div>
+      </footer>
     </div>
   );
-}
-
-// Helper to clean up render logic
-function hasNext(current: number, total: number) {
-  return current < total - 1;
-}
-
-function NextButton({ hasNext, isOwned, id, hasQuiz, onClick }: { hasNext: boolean, isOwned: boolean, id: string, hasQuiz?: boolean, onClick?: () => void }) {
-  if (hasNext && isOwned) {
-    return (
-      <Button onClick={onClick} className="gap-2 rounded-xl shadow-glow font-display font-bold bg-accent hover:bg-accent/90 text-accent-foreground transition-all h-10 px-4">
-        Next Question <ChevronRight className="w-4 h-4" />
-      </Button>
-    );
-  } else if (hasNext && !isOwned) {
-    return (
-       <Link to={`/course/${id}`}>
-         <Button className="gap-2 rounded-xl font-display font-bold bg-foreground text-background hover:bg-foreground/90 transition-all h-10 px-5 shadow-sm">
-           Unlock Full Course <ChevronRight className="w-4 h-4" />
-         </Button>
-       </Link>
-    );
-  } else if (!hasNext && isOwned && hasQuiz) {
-    return (
-      <Link to={`/course/${id}/quiz`}>
-        <Button
-          className="gap-2 rounded-xl font-semibold bg-accent hover:bg-accent/90 text-accent-foreground transition-all h-10 px-4 shadow-card text-sm"
-        >
-          Prove You Are Exam Ready <ChevronRight className="w-4 h-4" />
-        </Button>
-      </Link>
-    );
-  } else {
-    return (
-      <Link to={`/course/${id}`}>
-        <Button variant="outline" className="gap-2 rounded-xl h-10 px-4">
-          Back to List
-        </Button>
-      </Link>
-    );
-  }
 }

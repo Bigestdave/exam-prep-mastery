@@ -128,7 +128,7 @@ export default function CourseDetail() {
 
   if (isLoading || coursesLoading) {
     return (
-      <div className="min-h-screen bg-background pb-24 md:pb-8">
+      <div className="student-page course-page">
         <Header isLoggedIn userName="" />
         <main className="container py-8 px-4">
           <div className="h-4 w-28 bg-muted rounded-lg animate-pulse mb-6"></div>
@@ -214,92 +214,36 @@ export default function CourseDetail() {
   const displayCount = isOwned ? questions.length : Math.max(questionCount, questions.length);
 
   return (
-    <div className="min-h-screen bg-background pb-24 md:pb-8">
+    <div className="student-page course-page">
       <Header isLoggedIn userName={profile?.full_name || ''} />
       
-      <main className="container py-8">
-        <Link 
-          to="/dashboard" 
-          className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to courses
-        </Link>
-
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="text-sm font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-lg">
-              {course.code}
-            </span>
-            {isOwned && (
-              <span className="text-sm font-medium text-success bg-success-light px-3 py-1.5 rounded-lg flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4" />
-                Full Access
-              </span>
-            )}
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-            {course.title}
-          </h1>
-          <p className="text-muted-foreground">
-            {displayCount} Tutorial Questions • {course.faculty} • {course.level}
-          </p>
+      <main className="student-narrow course-content">
+        <Link to="/dashboard" className="student-text-link"><ArrowLeft size={17} /> Back to courses</Link>
+        <div className="course-intro">
+          <p className="student-eyebrow">{course.code}{isOwned ? " · Full access" : " · Free preview"}</p>
+          <h1>{course.title}</h1>
+          <p className="student-muted">{displayCount ? displayCount + " tutorial questions · " : ""}{course.faculty} · {course.level}</p>
         </div>
-
-        {/* Quiz CTA - shows for all users; free users get preview, paid users get full quiz */}
         <QuizCTA courseId={course.id} courseCode={course.code} />
-
-        {questionsLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-16 w-full bg-card border border-border rounded-xl animate-pulse shadow-card"></div>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {/* Show available questions (RLS filtered) */}
-            {questions.map((q, i) => (
-              <div 
-                key={q.id}
-                className="opacity-0 animate-fade-in"
-                style={{ animationDelay: `${i * 50}ms`, animationFillMode: 'forwards' }}
-              >
-                <QuestionItem
-                  courseId={course.id}
-                  questionIndex={q.question_index}
-                  question={q.question_text}
-                  isUnlocked={isOwned}
-                  isFreePreview={q.question_index === 0}
-                  onLockedClick={openPaymentModal}
-                />
-              </div>
-            ))}
-            
-            {/* Show locked placeholders for remaining questions */}
-            {!isOwned && displayCount > questions.length && (
-              Array.from({ length: displayCount - questions.length }).map((_, i) => (
-                <div 
-                  key={`locked-${i}`}
-                  className="opacity-0 animate-fade-in bg-card rounded-xl p-4 border border-border/50 cursor-pointer hover:opacity-80 transition-opacity"
-                  style={{ animationDelay: `${(questions.length + i) * 50}ms`, animationFillMode: 'forwards' }}
-                  onClick={openPaymentModal}
-                >
-                  <div className="flex items-center gap-3">
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Question {questions.length + i + 1} - Unlock to view</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
+        <div className="student-section-head"><h2>Questions</h2></div>
+        {questionsLoading ? <p className="student-muted">Loading questions…</p> :
+          <div className="student-course-list">
+            {questions.map(q => <QuestionItem key={q.id} courseId={course.id} questionIndex={q.question_index}
+              question={q.question_text} isUnlocked={isOwned} isFreePreview={q.question_index === 0}
+              onLockedClick={openPaymentModal} />)}
+            {!isOwned && displayCount > questions.length && Array.from({ length: displayCount - questions.length }, (_, i) =>
+              <button key={i} type="button" className="student-course locked-question" onClick={openPaymentModal}>
+                <Lock size={17} /> Question {questions.length + i + 1} · Unlock to view
+              </button>)}
+            {!questions.length && !displayCount && <p className="student-muted">Questions are being prepared for this course.</p>}
+          </div>}
       </main>
 
       {/* Mobile Sticky Footer */}
       {!isOwned && (
-        <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-border/50 p-4 shadow-elevated z-50">
+        <div className="course-checkout">
           <Button 
-            className="w-full h-12 shadow-glow" 
+            className="student-button"
             onClick={openPaymentModal}
           >
             <Lock className="w-4 h-4" />

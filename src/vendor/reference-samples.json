@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "sample-management",
+    "code": "IRM 114",
+    "title": "Principles of Management",
+    "dept": "IRM",
+    "level": "100L",
+    "questions": [
+      {
+        "prompt": "Describe management and discuss its role in the success of an organization.",
+        "answer": "Management is the process of planning, organising, leading and controlling resources to achieve organisational goals effectively and efficiently. Effectiveness concerns achieving the intended result; efficiency concerns what it takes to achieve it.\n\n#1. Setting a direction\nManagers translate broad ambitions into specific objectives. A campus bookshop, for example, might aim to have every prescribed text in stock before the first week of lectures.\n\n#2. Organising resources\nSomeone must check reading lists, place orders and arrange the shelves. Assigning these responsibilities prevents gaps and avoids paying twice for the same work.\n\n#3. Leading people\nManagers explain why the deadline matters, listen to staff and resolve obstacles. A buyer who knows that a title is delayed can alert the rest of the team early.\n\n#4. Checking results\nManagers compare actual stock with the target. If a book is missing, they can contact another supplier or adjust the plan.\n\nTogether, these functions turn a goal into coordinated work and give the organisation a way to learn from its results.",
+        "marks": 10
+      }
+    ]
+  },
+  {
+    "slug": "sample-projects",
+    "code": "IRM 115",
+    "title": "Project Management",
+    "dept": "IRM",
+    "level": "100L",
+    "questions": [
+      {
+        "prompt": "What is a project? Explain the features that distinguish it from routine operations.",
+        "answer": "A project is a temporary effort to create a unique product, service or result. Operations are the repeated activities that keep an organisation running.\n\n#1. A defined end\nA project ends when an agreed result is accepted or the work is stopped. Setting up a new library catalogue has a launch date. Helping readers use it is ongoing work.\n\n#2. A specific result\nThe project team must deliver a working catalogue with agreed features. Operations staff use that result to provide a continuing service.\n\n#3. Limited resources\nThe project has a budget, a schedule and a scope. Adding a new feature may require more time, extra funds or a change to another deliverable.",
+        "marks": 10
+      }
+    ]
+  },
+  {
+    "slug": "sample-information",
+    "code": "IRM 117",
+    "title": "Fundamentals of Information Resources Management",
+    "dept": "IRM",
+    "level": "100L",
+    "questions": [
+      {
+        "prompt": "Distinguish between data, information and knowledge, using a university library as an example.",
+        "answer": "Data are recorded observations. Information is data put into context. Knowledge combines information with understanding so it can guide a decision.\n\n#1. Data\nA record shows a book ID, a borrowing date and a return date. These facts alone say little about demand.\n\n#2. Information\nA report groups those records by title and month. It shows that requests for a particular textbook increase before exams.\n\n#3. Knowledge\nThe librarian combines that pattern with the exam timetable and decides when to place extra copies on short loan.",
+        "marks": 10
+      }
+    ]
+  }
+]
