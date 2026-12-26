@@ -1,41 +1,32 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Bookmark, Trash2 } from "lucide-react";
-import { Header } from "@/components/Header";
+import { ArrowRight, Bookmark } from "lucide-react";
+import { StudyFrame, StudyHeader } from "@/components/StudyFrame";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudyProgress } from "@/hooks/useStudyProgress";
 
 export default function SavedQuestions() {
-  const { user, profile, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
   const progress = useStudyProgress(user?.id);
   const navigate = useNavigate();
   useEffect(() => { if (!isLoading && !user) navigate("/login", { replace: true }); }, [isLoading, user, navigate]);
   if (!user) return null;
-  return (
-    <div className="student-page">
-      <Header isLoggedIn userName={profile?.full_name || ""} />
-      <main className="student-narrow">
-        <p className="student-eyebrow">Revision</p>
-        <h1>Saved questions</h1>
-        <p className="student-muted">{progress.syncStatus === "offline"
-          ? "Saved on this device. Cloud sync will retry when you reconnect."
-          : progress.syncStatus === "synced" ? "Your bookmarks sync across your devices." : "Syncing your bookmarks…"}</p>
-        {progress.saved.length ? <><Link className="student-button revision-start" to="/saved/revise">Start revision <ArrowRight size={17} /></Link><div className="student-course-list">
-          {progress.saved.map(mark => (
-            <div key={mark.courseId + ":" + mark.index} className="student-course">
-              <span className="student-course-icon"><Bookmark size={20} /></span>
-              <Link className="student-course-copy" to={`/course/${mark.courseId}/answer/${mark.index}`}>
-                <span className="student-eyebrow">{mark.code} · Question {mark.index + 1}</span>
-                <strong>{mark.prompt}</strong>
-              </Link>
-              <button className="student-icon-button" type="button" aria-label="Remove saved question" onClick={() => progress.toggle(mark)}><Trash2 size={18} /></button>
-            </div>
-          ))}
-        </div></> : <div className="student-empty">
-          <p>Save a question while reading to find it here.</p>
-          <Link className="student-text-link" to="/dashboard">Browse courses <ArrowRight size={17} /></Link>
-        </div>}
-      </main>
-    </div>
-  );
+  return <StudyFrame><StudyHeader />
+    <main className="study-single">
+      <p className="book-meta">Revision</p><h1>Saved questions</h1>
+      <p className="form-caption">{progress.syncStatus === "offline" ? "Saved on this device. Sync will retry when you reconnect."
+        : progress.syncStatus === "loading" || progress.syncStatus === "syncing" ? "Syncing your bookmarks…" : "Open a question or revise with answers hidden."}</p>
+      {progress.saved.length ? <>
+        <Link className="btn btn-ink" to="/saved/revise">Start revision <ArrowRight size={17} /></Link>
+        <div className="saved-study-list">{progress.saved.map(mark => <div className="saved-item" key={mark.courseId + ":" + mark.index}>
+          <Link className="saved-item-body" to={`/course/${mark.courseId}/answer/${mark.index}`}>
+            <span className="book-meta">{mark.code} · Question {mark.index + 1}</span><span>{mark.prompt}</span>
+          </Link>
+          <button className="icon-btn bookmark-btn marked" aria-label="Remove saved question" onClick={() => progress.toggle(mark)}>
+            <Bookmark size={20} fill="currentColor" />
+          </button>
+        </div>)}</div>
+      </> : <p className="form-caption">Tap the bookmark on a question to save it here.</p>}
+    </main>
+  </StudyFrame>;
 }

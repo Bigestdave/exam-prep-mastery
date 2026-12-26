@@ -1,93 +1,82 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, BookOpen, Bookmark, Lock, Sparkles } from "lucide-react";
-import { Header } from "@/components/Header";
+import { ArrowRight, Bookmark, ChevronRight, History } from "lucide-react";
+import { StudyFrame, StudyHeader } from "@/components/StudyFrame";
+import { ReferenceBook, ReferenceScholar } from "@/components/ReferenceArtwork";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCourses } from "@/hooks/useCourses";
+import { useCourseQuestions } from "@/hooks/useCourseQuestions";
 import { useStudyProgress } from "@/hooks/useStudyProgress";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function Dashboard() {
   const { user, profile, isLoading, purchases } = useAuth();
   const { courses, isLoading: coursesLoading } = useCourses();
   const progress = useStudyProgress(user?.id);
   const navigate = useNavigate();
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [selected, setSelected] = useState("");
   const visible = courses.filter(c => c.faculty === profile?.faculty && c.level === profile?.level);
-  const ids = visible.map(c => c.id).join(",");
+  const course = visible.find(c => c.id === selected) || visible[0];
+  const { questions, isLoading: questionsLoading, error } = useCourseQuestions(course?.id);
+  const first = questions.find(q => q.course_id === course?.id && q.question_index === 0);
+  const last = progress.last;
+  const resume = last && visible.some(c => c.id === last.courseId) && (last.index === 0 || purchases.includes(last.courseId)) ? last : undefined;
 
   useEffect(() => {
     if (isLoading) return;
     if (!user) navigate("/login", { replace: true });
     else if (profile && (!profile.faculty || !profile.level)) navigate("/onboarding", { replace: true });
   }, [isLoading, user, profile, navigate]);
-
-  useEffect(() => {
-    if (!ids) { setCounts({}); return; }
-    let active = true;
-    void supabase.rpc("get_course_question_counts", { p_course_ids: ids.split(",") })
-      .then(({ data }) => {
-        if (!active || !Array.isArray(data)) return;
-        setCounts(Object.fromEntries(data.map((row: { course_id: string; question_count: number }) => [row.course_id, row.question_count])));
-      });
-    return () => { active = false; };
-  }, [ids]);
-
-  const last = progress.last;
-  const canResume = last && visible.some(c => c.id === last.courseId) && (last.index === 0 || purchases.includes(last.courseId));
   if (!isLoading && !user) return null;
-  return (
-    <div className="student-page">
-      <Header isLoggedIn userName={profile?.full_name || ""} />
-      <main className="student-layout">
-        <section className="student-feature">
-          <p className="student-eyebrow">Your semester</p>
-          <h1>{profile?.full_name?.split(" ")[0] ? "Hello, " + profile.full_name.split(" ")[0] + "." : "Your study space."}</h1>
-          <p className="student-muted">{profile?.faculty || "Department"} · {profile?.level || "Level"}</p>
-          {canResume && last ? (
-            <div className="student-resume">
-              <span className="student-eyebrow"><BookOpen size={16} /> Continue reading</span>
-              <h2>{last.prompt}</h2>
-              <p className="student-muted">{last.code} · Question {last.index + 1}</p>
-              <Link className="student-button" to={`/course/${last.courseId}/answer/${last.index}`}>Continue reading <ArrowRight size={18} /></Link>
-            </div>
-          ) : (
-            <div className="student-resume">
-              <span className="student-eyebrow"><Sparkles size={16} /> Study space</span>
-              <h2>Pick up a course.</h2>
-              <p className="student-muted">Explore your semester’s courses and read the first answer for free.</p>
-              {visible[0] && <Link className="student-button" to={`/course/${visible[0].id}`}>Explore a course <ArrowRight size={18} /></Link>}
-            </div>
-          )}
-          <Link className="student-text-link" to="/saved"><Bookmark size={17} /> Saved questions · {progress.saved.length}</Link>
-        </section>
-        <section className="student-courses">
-          <div className="student-section-head">
-            <h2>Your courses</h2>
-            <span>{visible.length} courses</span>
-          </div>
-          {isLoading || coursesLoading ? <p className="student-muted">Loading courses…</p> : visible.length ? (
-            <div className="student-course-list">
-              {visible.map(c => (
-                <Link key={c.id} className="student-course" to={`/course/${c.id}`}>
-                  <span className="student-course-icon"><BookOpen size={21} /></span>
-                  <span className="student-course-copy">
-                    <span className="student-eyebrow">{c.code}</span>
-                    <strong>{c.title}</strong>
-                    <small>{counts[c.id] ? counts[c.id] + " questions · " : ""}{purchases.includes(c.id) ? "Unlocked" : "Free preview"}</small>
-                  </span>
-                  {purchases.includes(c.id) ? <ArrowRight size={18} /> : <Lock size={17} />}
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="student-empty">
-              <p>No courses are available for your department and level yet.</p>
-              <Link className="student-text-link" to="/request-course">Request a course <ArrowRight size={17} /></Link>
-            </div>
-          )}
-        </section>
-      </main>
-    </div>
-  );
+
+  return <StudyFrame>
+    <StudyHeader />
+    <main className="semester-layout">
+      <section className="focus-sheet">
+        {resume ? <div className="resume">
+          <p className="where-stopped"><History size={17} /> Where you stopped</p>
+          <div className="resume-heading"><h1>{resume.prompt}</h1><ReferenceScholar /></div>
+          <p className="book-meta">{resume.code} · Question {resume.index + 1}</p>
+          <Link className="btn btn-ink wide" to={`/course/${resume.courseId}/answer/${resume.index}`}>Continue reading <ArrowRight size={19} /></Link>
+        </div> : <>
+          <header className="semester-label"><h1>Your semester</h1>
+            {profile && <span className="edit-program">{profile.faculty} · {profile.level}</span>}
+          </header>
+          <p className="first-free">The first answer in each course is free.</p>
+          {visible.length > 1 && (visible.length <= 5
+            ? <div className="segments" role="group" aria-label="Course previews">{visible.map(c =>
+              <button key={c.id} type="button" aria-pressed={course?.id === c.id} onClick={() => setSelected(c.id)}>
+                {course?.id === c.id && <span className="selected-pill" />}{c.code}
+              </button>)}</div>
+            : <label className="study-select">Course preview
+              <select value={course?.id || ""} onChange={e => setSelected(e.target.value)}>
+                {visible.map(c => <option value={c.id} key={c.id}>{c.code} · {c.title}</option>)}
+              </select>
+            </label>)}
+          {course && <div className="featured-question">
+            {first ? <>
+              <p className="book-meta">{course.code} · Question 1</p>
+              <h2>{first.question_text}</h2>
+              <p className="intro-paragraph">{first.answer_text.match(/^[^.\n]+\.?/)?.[0] || first.answer_text.split("\n")[0]}</p>
+              <Link className="btn btn-ink wide" to={`/course/${course.id}/answer/0`}>Read free answer <ArrowRight size={19} /></Link>
+            </> : <p className="form-caption">{questionsLoading ? "Loading course preview…" : error ? "Course preview is unavailable. Open the course to try again." : "The first answer is being prepared."}</p>}
+          </div>}
+        </>}
+      </section>
+      <section className="library">
+        {progress.saved.length > 0 && <div className="saved-shelf">
+          <Link className="saved-link" to="/saved"><Bookmark size={19} /> {progress.saved.length} saved {progress.saved.length === 1 ? "question" : "questions"}</Link>
+          <Link className="bare" to="/saved/revise">Revise <ChevronRight size={17} /></Link>
+        </div>}
+        <div className="library-top"><h2>Your courses</h2><Link className="bare" to="/quiz-hub">Quizzes <ChevronRight size={16} /></Link></div>
+        {isLoading || coursesLoading ? <p className="form-caption">Loading courses…</p> : visible.length ? <div className="library-list">
+          {visible.map((c, index) => <Link className="course-row" key={c.id} to={`/course/${c.id}`}>
+            <ReferenceBook index={index % 3} />
+            <span className="course-copy"><span className="book-meta">{c.code} · {purchases.includes(c.id) ? "Unlocked" : "Preview"}</span><strong>{c.title}</strong></span>
+            <ChevronRight size={17} />
+          </Link>)}
+        </div> : <p className="form-caption">No courses are available for this semester yet.</p>}
+        <Link className="bare study-sub-link" to="/request-course">Request a course <ArrowRight size={16} /></Link>
+      </section>
+    </main>
+  </StudyFrame>;
 }

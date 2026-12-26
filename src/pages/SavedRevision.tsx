@@ -1,65 +1,58 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { StudyFrame } from "@/components/StudyFrame";
+import { ReferenceScholar } from "@/components/ReferenceArtwork";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCourses } from "@/hooks/useCourses";
 import { useCourseQuestions } from "@/hooks/useCourseQuestions";
 import { type StudyMark, useStudyProgress } from "@/hooks/useStudyProgress";
 import { AnswerText } from "@/pages/AnswerView";
-import { Header } from "@/components/Header";
+import { renderWithMath } from "@/lib/renderWithMath";
 
 function RevisionSession({ marks }: { marks: StudyMark[] }) {
   const [position, setPosition] = useState(0);
-  const [visible, setVisible] = useState(false);
+  const [shown, setShown] = useState(false);
   const mark = marks[position];
-  const { questions, isLoading, error } = useCourseQuestions(mark?.courseId);
-  const question = questions.find(q => q.question_index === mark?.index);
-  if (!mark) return <main className="student-narrow">
-    <p className="student-eyebrow">Revision</p><h1>Revision complete.</h1>
-    <p className="student-muted">You reviewed {marks.length} saved questions.</p>
-    <Link className="student-button" to="/saved">Back to saved questions <ArrowRight size={17} /></Link>
-  </main>;
-  return <div className="student-page reader-page">
-    <header className="reader-header"><div className="reader-header-inner">
-      <Link className="student-icon-button" to="/saved" aria-label="Back to saved questions"><ArrowLeft size={20} /></Link>
-      <div className="reader-course-title"><strong>Revision</strong><span>{mark.code}</span></div>
+  const { questions, isLoading } = useCourseQuestions(mark?.courseId);
+  const question = questions.find(q => q.course_id === mark?.courseId && q.question_index === mark?.index);
+  if (!mark) return <StudyFrame><main className="study-single revision-done">
+    <ReferenceScholar /><h1>Revision complete</h1><p className="form-caption">You reviewed {marks.length} saved questions.</p>
+    <Link className="btn btn-ink" to="/saved">Back to saved questions <ArrowRight size={17} /></Link>
+  </main></StudyFrame>;
+  return <StudyFrame><div className="reading-room">
+    <header className="reader-head"><div className="reader-bar">
+      <Link className="icon-btn" to="/saved" aria-label="Pause revision"><ArrowLeft size={21} /></Link>
+      <div className="reader-switch"><strong>Revision</strong><small>{mark.code}</small></div>
     </div></header>
-    <main className="reader-content">
-      <p className="reader-meta">Question {position + 1} of {marks.length}</p>
-      {isLoading ? <p className="student-muted">Loading question…</p> : error || !question
-        ? <p className="student-muted">This question is currently unavailable.</p>
-        : <>
-          <h1>{question.question_text}</h1>
-          {visible ? <AnswerText text={question.answer_text || "An answer is not available yet."} /> :
-            <div className="reader-recall"><BookOpen size={24} /><p>Try answering from memory.</p></div>}
-        </>}
+    <main className="reader-body">
+      <p className="book-meta">Question {position + 1} of {marks.length}</p>
+      <h1>{renderWithMath(question?.question_text || mark.prompt)}</h1>
+      {shown && question ? <div className="reading-answer"><AnswerText text={question.answer_text || "An answer is not available yet."} /></div>
+        : <div className="recall"><ReferenceScholar pose="think" /><p>{isLoading ? "Loading answer…" : !question ? "This question is unavailable." : "Try answering from memory."}</p></div>}
     </main>
-    <footer className="reader-footer"><div className="reader-footer-inner">
-      <button className="student-text-link" disabled={!question} onClick={() => setVisible(!visible)}>
-        {visible ? <EyeOff size={17} /> : <Eye size={17} />}{visible ? "Hide answer" : "Show answer"}
-      </button>
-      <button className="student-button" onClick={() => { setPosition(position + 1); setVisible(false); window.scrollTo(0, 0); }}>
+    <footer className="reader-foot"><div className="reader-bar">
+      <button className="bare" disabled={!question} onClick={() => setShown(!shown)}>{shown ? <EyeOff size={17} /> : <Eye size={17} />}{shown ? "Hide answer" : "Show answer"}</button>
+      <button className="btn btn-ink" onClick={() => { setPosition(position + 1); setShown(false); window.scrollTo(0, 0); }}>
         {position === marks.length - 1 ? "Finish" : "Next question"} <ArrowRight size={17} />
       </button>
     </div></footer>
-  </div>;
+  </div></StudyFrame>;
 }
 
 export default function SavedRevision() {
-  const { user, profile, isLoading, purchases } = useAuth();
+  const { user, isLoading, purchases } = useAuth();
   const { courses, isLoading: coursesLoading } = useCourses();
   const progress = useStudyProgress(user?.id);
   const navigate = useNavigate();
+  const [marks, setMarks] = useState<StudyMark[] | null>(null);
   useEffect(() => { if (!isLoading && !user) navigate("/login", { replace: true }); }, [isLoading, user, navigate]);
-  const marks = progress.saved.filter(mark =>
-    courses.some(c => c.id === mark.courseId) && (mark.index === 0 || purchasesAccess(mark.courseId))
-  );
-  function purchasesAccess(id: string) { return purchases.includes(id); }
-  if (isLoading || coursesLoading) return <div className="student-page"><main className="student-narrow">Loading revision…</main></div>;
-  if (!user) return null;
-  if (!marks.length) return <div className="student-page"><Header isLoggedIn userName={profile?.full_name || ""} />
-    <main className="student-narrow"><h1>No saved questions</h1>
-      <Link className="student-text-link" to="/saved">Back to saved questions</Link></main>
-  </div>;
+  useEffect(() => {
+    if (!coursesLoading && progress.syncStatus !== "loading" && marks === null)
+      setMarks(progress.saved.filter(mark => courses.some(c => c.id === mark.courseId) && (mark.index === 0 || purchases.includes(mark.courseId))));
+  }, [coursesLoading, courses, progress.saved, progress.syncStatus, marks, purchases]);
+  if (!user || isLoading || coursesLoading || marks === null) return <StudyFrame><main className="study-single">Loading revision…</main></StudyFrame>;
+  if (!marks.length) return <StudyFrame><main className="study-single"><h1>No saved questions</h1>
+    <Link className="bare" to="/saved"><ArrowLeft size={17} /> Back to saved questions</Link></main></StudyFrame>;
   return <RevisionSession marks={marks} />;
 }

@@ -1,0 +1,123 @@
+.lcu-reference .study-account-menu { position: relative; }
+.lcu-reference .study-account-menu summary { cursor: pointer; list-style: none; }
+.lcu-reference .study-account-menu summary::-webkit-details-marker { display: none; }
+.lcu-reference .auth-stage .auth-form { display: grid; gap: 14px; text-align: left; }
+.lcu-reference .auth-stage .auth-form label { display: grid; gap: 6px; color: var(--ink); font-size: 14px; font-weight: 540; }
+.lcu-reference .auth-stage .auth-form input, .lcu-reference .auth-stage .auth-form select {
+  width: 100%; height: 54px; border: 1px solid var(--control); border-radius: 13px;
+  background: var(--surface); color: var(--ink); padding: 0 15px; font: 430 16px var(--sans);
+}
+.lcu-reference .auth-stage .auth-form input:focus, .lcu-reference .auth-stage .auth-form select:focus {
+  outline: 2px solid var(--focus); outline-offset: 1px;
+}
+.lcu-reference .auth-stage .auth-form .student-button {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%;
+  min-height: 52px; margin-top: 7px; border-radius: 13px; background: var(--ink); color: var(--paper); font-weight: 560;
+}
+.lcu-reference .auth-stage .auth-form .student-text-link, .lcu-reference .auth-alternate a, .lcu-reference .auth-label-row a { color: var(--blue); }
+.lcu-reference .auth-stage .auth-password { position: relative; display: block; }
+.lcu-reference .auth-stage .auth-password button { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.lcu-reference .auth-stage .auth-password input { padding-right: 44px; }
+.lcu-reference .auth-label-row { display: flex; justify-content: space-between; gap: 10px; }
+.lcu-reference .auth-divider { display: flex; align-items: center; gap: 14px; margin: 17px 0; color: var(--muted); font-size: 13px; }
+.lcu-reference .auth-divider:before, .lcu-reference .auth-divider:after { content: ""; height: 1px; flex: 1; background: var(--rule); }
+.lcu-reference .auth-stage .auth-alternate { text-align: center; margin-top: 22px; color: var(--muted); font-size: 14px; }
+.lcu-reference .auth-stage > button {
+  width: 100%; min-height: 52px; border: 1px solid var(--control); border-radius: 13px;
+  background: var(--surface); color: var(--ink); font-size: 15px;
+}
+.lcu-reference .study-account-panel {
+  position: absolute; right: 0; top: calc(100% + 12px); z-index: 12;
+  width: min(260px, 78vw); display: grid; gap: 8px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 17px;
+  box-shadow: 0 12px 35px #17181a18;
+}
+.lcu-reference .study-account-panel > span, .lcu-reference .form-caption { color: var(--muted); font-size: 14px; line-height: 1.55; }
+.lcu-reference .study-account-panel a, .lcu-reference .study-account-panel button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border-top: 1px solid var(--rule); padding: 10px 0 2px; text-align: left; font-size: 14px;
+}
+.lcu-reference .study-single { width: min(88%, 720px); margin: 34px auto 0; padding-bottom: calc(70px + var(--safe)); }
+.lcu-reference .study-back { color: var(--muted); margin-bottom: 17px; }
+.lcu-reference .study-sub-link { margin-top: 16px; color: var(--muted); }
+.lcu-reference .study-select, .lcu-reference .study-form label { display: grid; gap: 7px; color: var(--muted); font-size: 14px; }
+.lcu-reference .study-select select, .lcu-reference .study-form select, .lcu-reference .study-form input:not([type=range]), .lcu-reference .study-input {
+  width: 100%; min-height: 46px; border: 1px solid var(--control); border-radius: 11px;
+  padding: 0 12px; background: var(--surface); color: var(--ink); font: inherit;
+}
+.lcu-reference .study-form { display: grid; gap: 16px; margin: 18px 0; }
+.lcu-reference .study-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(90vw, 484px); max-width: none;
+  max-height: min(84vh, 780px); overflow: auto; border: 1px solid var(--rule);
+  border-radius: 24px; background: var(--paper); color: var(--ink); padding: 0;
+  box-shadow: 0 20px 80px #17172130;
+}
+.lcu-reference .study-dialog::backdrop { background: #16161959; backdrop-filter: blur(2px); }
+.lcu-reference .study-dialog-sheet { padding: 24px 26px 26px; }
+.lcu-reference .study-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.lcu-reference .study-dialog-head h2 { font: 610 23px/1.3 var(--sans); letter-spacing: -.04em; }
+.lcu-reference .study-dialog .btn.wide { width: 100%; margin-top: 18px; }
+.lcu-reference .course-study-intro { display: flex; align-items: flex-start; gap: 19px; margin: 6px 0 22px; }
+.lcu-reference .course-study-intro .book-cover { width: 52px; height: auto; flex: none; margin-top: 4px; }
+.lcu-reference .course-study-intro h1, .lcu-reference .study-single > h1 {
+  font: 500 clamp(30px, 4vw, 46px)/1.12 var(--serif); letter-spacing: -.04em; margin: 6px 0 9px;
+}
+.lcu-reference .course-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0 35px; }
+.lcu-reference .course-actions .btn { min-height: 44px; gap: 8px; font-size: 14px; }
+.lcu-reference .question-list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.lcu-reference .question-list-head h2 { font: 610 24px/1.2 var(--sans); letter-spacing: -.045em; }
+.lcu-reference .question-list-head > div { display: flex; }
+.lcu-reference .question-list a, .lcu-reference .question-list > span {
+  display: flex; align-items: baseline; gap: 13px; width: 100%; padding: 16px 0;
+  border-top: 1px solid var(--rule); font-size: 15px; line-height: 1.45;
+}
+.lcu-reference .question-list .question-name { flex: 1; }
+.lcu-reference .question-list small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.lcu-reference .question-list .locked { color: var(--muted); }
+.lcu-reference .question-grid a, .lcu-reference .question-grid > span {
+  display: grid; place-items: center; min-height: 48px; border: 1px solid var(--rule);
+  border-radius: 12px; background: var(--surface); font-size: 14px;
+}
+.lcu-reference .checkout-selection { margin: 14px 0; max-height: 32vh; overflow: auto; }
+.lcu-reference .checkout-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.lcu-reference .checkout-row span { flex: 1; }
+.lcu-reference .checkout-row input { accent-color: #3049df; }
+.lcu-reference .bookmark-btn.marked { color: var(--blue); background: var(--soft); }
+.lcu-reference .reading-answer .answer-copy { font-size: inherit; }
+.lcu-reference .reader-foot .btn, .lcu-reference .reader-foot .bare { gap: 8px; }
+.lcu-reference .study-app > .reader-head { --column: min(720px, calc(100% - 56px)); }
+.lcu-reference .quiz-readiness { margin-bottom: 32px; }
+.lcu-reference .quiz-readiness h1, .lcu-reference .quiz-result-heading h1 {
+  font: 500 clamp(44px, 7vw, 78px)/1.1 var(--serif); color: var(--blue); letter-spacing: -.05em; margin: 8px 0;
+}
+.lcu-reference .readiness-track, .lcu-reference .quiz-progress { display: flex; gap: 5px; height: 5px; margin-top: 17px; }
+.lcu-reference .readiness-track span { flex: 1; border-radius: 8px; }
+.lcu-reference .quiz-progress { margin: 0; background: var(--rule); gap: 0; height: 3px; }
+.lcu-reference .quiz-progress span { background: var(--blue); transition: width .2s; }
+.lcu-reference .quiz-body h1 { margin-bottom: 25px; }
+.lcu-reference .quiz-options { display: grid; gap: 10px; }
+.lcu-reference .quiz-options button {
+  display: flex; align-items: baseline; gap: 14px; text-align: left; width: 100%; padding: 16px;
+  border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); color: var(--ink);
+}
+.lcu-reference .quiz-options button[aria-pressed=true] { border-color: var(--blue); background: var(--soft); }
+.lcu-reference .quiz-options button > span { color: var(--blue); font-size: 13px; font-weight: 650; }
+.lcu-reference .quiz-result-heading { display: flex; align-items: center; justify-content: space-between; }
+.lcu-reference .quiz-result-heading .scholar { width: 100px; }
+.lcu-reference .quiz-review-list section, .lcu-reference .saved-study-list { margin-top: 20px; }
+.lcu-reference .quiz-review-list section { border-top: 1px solid var(--rule); padding: 16px 0; }
+.lcu-reference .quiz-review-list h2 { font: 500 22px/1.25 var(--serif); margin: 6px 0; }
+.lcu-reference .quiz-review-list p { display: flex; align-items: center; gap: 6px; }
+.lcu-reference .revision-done .scholar { width: 110px; margin-bottom: 16px; }
+.lcu-reference .request-study { max-width: 520px; }
+.lcu-reference .selected-pill { position: absolute; inset: 0; border-radius: inherit; background: var(--surface); box-shadow: 0 1px 3px #17181a12; z-index: -1; }
+.lcu-reference .study-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 15; background: var(--ink); color: var(--paper); border-radius: 20px; padding: 8px 16px; }
+@media (max-width: 700px) {
+  .lcu-reference .study-tools { gap: 4px; }
+  .lcu-reference .study-tools .icon-btn { width: 34px; height: 34px; }
+  .lcu-reference .study-dialog { inset: auto 0 0; margin: 0; width: 100%; max-height: 88vh; border-radius: 24px 24px 0 0; }
+  .lcu-reference .study-dialog-sheet { padding-bottom: calc(22px + var(--safe)); }
+  .lcu-reference .study-single { width: calc(100% - 48px); margin-top: 20px; }
+  .lcu-reference .reader-share { display: none; }
+  .lcu-reference .course-study-intro { gap: 12px; }
+}

@@ -1,3 +1,4 @@
+let ReferenceScholar, ReferenceBook, ReferenceBrand;
 const referenceLanding = (() => {
   var sB = Object.create;
   var Mh = Object.defineProperty;
@@ -29172,6 +29173,9 @@ Error generating stack: ` +
     });
   }
 
+  ReferenceScholar = gr;
+  ReferenceBook = Sh;
+  ReferenceBrand = Rn;
   return function mountLanding(element, initial) {
     const root = (0, oB.createRoot)(element);
     const render = props => root.render((0, D.jsx)("div", {
@@ -29183,3 +29187,4 @@ Error generating stack: ` +
   };
 })();
 export default referenceLanding;
+export { ReferenceScholar, ReferenceBook, ReferenceBrand };

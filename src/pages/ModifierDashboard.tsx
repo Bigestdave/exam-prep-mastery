@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Header } from "@/components/Header";
+import { StudyFrame, StudyHeader } from "@/components/StudyFrame";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,12 +36,12 @@ interface CourseRecord {
 }
 
 export default function ModifierDashboard() {
-  const { user, profile, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { roles, isLoading: roleLoading } = useRole();
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const isModifier = roles.includes("modifier" as any);
+  const isModifier = roles.includes("modifier");
   const isAdmin = roles.includes("admin");
 
   const [items, setItems] = useState<QueueItem[]>([]);
@@ -174,18 +174,18 @@ export default function ModifierDashboard() {
 
   if (authLoading || roleLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header isLoggedIn userName="" />
+      <StudyFrame>
+        <StudyHeader />
         <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin" /></div>
-      </div>
+      </StudyFrame>
     );
   }
 
   if (!user || (!isModifier && !isAdmin)) return null;
 
   return (
-    <div className="min-h-screen bg-background pb-32 md:pb-0">
-      <Header isLoggedIn userName={profile?.full_name || ""} />
+    <StudyFrame>
+      <StudyHeader />
 
       <main className="container py-8 px-4 md:px-6 max-w-2xl mx-auto">
         <div className="mb-6">
@@ -333,6 +333,6 @@ export default function ModifierDashboard() {
           </div>
         )}
       </main>
-    </div>
+    </StudyFrame>
   );
 }

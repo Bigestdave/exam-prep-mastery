@@ -1,244 +1,96 @@
-import { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, X } from "lucide-react";
+import { StudyFrame } from "@/components/StudyFrame";
+import { ReferenceScholar } from "@/components/ReferenceArtwork";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCourses } from "@/hooks/useCourses";
-import { useQuizData, QuizOption } from "@/hooks/useQuizData";
+import { useQuizData } from "@/hooks/useQuizData";
 import { supabase } from "@/integrations/supabase/client";
-import { X, ChevronLeft } from "lucide-react";
 import { renderWithMath } from "@/lib/renderWithMath";
-import QuizResult from "@/components/quiz/QuizResult";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Quiz() {
   const { id } = useParams<{ id: string }>();
-  const { user, purchases } = useAuth();
-  const { getCourseById } = useCourses();
-  const { questions, isLoading, hasQuizData } = useQuizData(id);
+  const { user, isLoading: authLoading, purchases } = useAuth();
+  const { getCourseById, isLoading: coursesLoading } = useCourses();
+  const { questions, isLoading } = useQuizData(id);
+  const { toast } = useToast();
   const navigate = useNavigate();
-
+  const owned = !!id && purchases.includes(id);
   const course = id ? getCourseById(id) : undefined;
-  const isOwned = id ? purchases.includes(id) : false;
-
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Map<number, number>>(new Map());
-  const [score, setScore] = useState(0);
-  const [showResult, setShowResult] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-
-  const isFreePreview = !isOwned;
-  const FREE_PREVIEW_LIMIT = 10;
-  const QUIZ_SIZE = 25;
-  const allQuestions = questions;
-
-  // Randomize and cap at QUIZ_SIZE for owned courses, FREE_PREVIEW_LIMIT for free
-  const [activeQuestions, setActiveQuestions] = useState<typeof questions>([]);
-
+  const [session, setSession] = useState<typeof questions>([]);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [position, setPosition] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [review, setReview] = useState(false);
   useEffect(() => {
-    if (questions.length === 0) return;
-    if (isFreePreview) {
-      // Fixed first 10 questions by question_index — consistent preview for marketing
-      setActiveQuestions(questions.slice(0, FREE_PREVIEW_LIMIT));
-    } else {
-      // Shuffle for paid users — different experience each attempt
-      const shuffled = [...questions].sort(() => Math.random() - 0.5);
-      setActiveQuestions(shuffled.slice(0, QUIZ_SIZE));
-    }
-  }, [questions, isFreePreview]);
-
-  useEffect(() => {
-    if (!user) navigate("/login");
-    // Only redirect if quiz data is truly missing — free preview users should still see the quiz
-    if (!isLoading && !hasQuizData && id) navigate(`/course/${id}`);
-  }, [user, isLoading, hasQuizData, id, navigate]);
-
-  const currentQuestion = activeQuestions[currentIndex];
-  const options = currentQuestion?.quiz_options ?? [];
-  const progress = activeQuestions.length > 0 ? ((currentIndex + 1) / activeQuestions.length) * 100 : 0;
-
-  const handleSelect = useCallback(async (optionIndex: number) => {
-    if (isTransitioning) return;
-
-    setIsTransitioning(true);
-
-    const newAnswers = new Map(answers);
-    newAnswers.set(currentIndex, optionIndex);
-    setAnswers(newAnswers);
-
-    const isCorrect = options[optionIndex]?.is_correct;
-
-    await new Promise(r => setTimeout(r, 600));
-
-    if (currentIndex < activeQuestions.length - 1) {
-      setCurrentIndex(i => i + 1);
-    }
-    setIsTransitioning(false);
-  }, [currentIndex, activeQuestions.length, answers, options, isTransitioning]);
-
-  const handleBack = useCallback(() => {
-    if (currentIndex > 0 && !isTransitioning) {
-      setCurrentIndex(i => i - 1);
-    }
-  }, [currentIndex, isTransitioning]);
-
-  const handleFinish = useCallback(async () => {
-    // Calculate score from all answers
-    let finalScore = 0;
-    answers.forEach((optionIndex, questionIndex) => {
-      const q = activeQuestions[questionIndex];
-      const opts = q?.quiz_options ?? [];
-      if (opts[optionIndex]?.is_correct) finalScore++;
-    });
-
-    setScore(finalScore);
-
-    // Only save to DB for owned courses (full quiz)
-    if (user && id && !isFreePreview) {
+    if (!questions.length) return;
+    const list = owned ? [...questions].sort(() => Math.random() - 0.5).slice(0, 25) : questions.slice(0, 10);
+    setSession(list); setAnswers({}); setPosition(0); setFinished(false); setReview(false);
+  }, [questions, owned]);
+  useEffect(() => { if (!authLoading && !user) navigate("/login", { replace: true }); }, [authLoading, user, navigate]);
+  const question = session[position];
+  const selected = answers[position];
+  const score = session.reduce((sum, q, i) => sum + Number(!!q.quiz_options[answers[i]]?.is_correct), 0);
+  async function finish() {
+    setSaving(true);
+    if (owned && user && id) {
       const { error } = await supabase.from("quiz_attempts").insert({
-        user_id: user.id,
-        course_id: id,
-        score: finalScore,
-        total_questions: activeQuestions.length,
+        user_id: user.id, course_id: id, score, total_questions: session.length,
       });
-      if (error) {
-        console.error("Failed to save quiz attempt:", error);
-      }
+      if (error) toast({ title: "Attempt could not be saved", description: "Your result is shown here. Please try again later.", variant: "destructive" });
     }
-    setShowResult(true);
-  }, [answers, activeQuestions, user, id, isFreePreview]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" />
-      </div>
-    );
+    setSaving(false); setFinished(true); window.scrollTo(0, 0);
   }
-
-  if (!course || !currentQuestion) return null;
-
-  if (showResult) {
-    return (
-      <QuizResult
-        courseId={id!}
-        courseCode={course.code}
-        courseTitle={course.title}
-        score={score}
-        total={activeQuestions.length}
-        questions={activeQuestions}
-        answers={answers}
-        isFreePreview={isFreePreview}
-        fullQuizCount={allQuestions.length}
-      />
-    );
+  function restart() {
+    setSession(owned ? [...questions].sort(() => Math.random() - 0.5).slice(0, 25) : questions.slice(0, 10));
+    setAnswers({}); setPosition(0); setFinished(false); setReview(false);
   }
-
-  const selectedOption = answers.get(currentIndex) ?? null;
-  const isLastQuestion = currentIndex === activeQuestions.length - 1;
-  const allAnswered = answers.size === activeQuestions.length;
-
-  const getOptionStyle = (index: number) => {
-    const base = "w-full text-left p-5 rounded-2xl transition-all duration-200";
-
-    if (selectedOption === index) {
-      return `${base} border-2 border-foreground bg-card shadow-card`;
-    }
-    if (selectedOption !== null) {
-      return `${base} border border-border/30 bg-card opacity-40`;
-    }
-    return `${base} border border-border bg-card hover:bg-secondary/50`;
-  };
-
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Zen Mode — 2px Academic Green progress line */}
-      <div className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-border">
-        <motion.div
-          className="h-full bg-accent"
-          initial={{ width: 0 }}
-          animate={{ width: `${progress}%` }}
-          transition={{ type: "spring", stiffness: 100, damping: 30 }}
-        />
-      </div>
-
-      {/* Close button */}
-      <div className="fixed top-4 right-4 z-50">
-        <button
-          onClick={() => navigate(`/course/${id}`)}
-          className="w-10 h-10 rounded-2xl bg-card border border-border flex items-center justify-center hover:bg-secondary transition-colors shadow-card"
-        >
-          <X className="w-5 h-5 text-muted-foreground" />
-        </button>
-      </div>
-
-      {/* Back button + Question counter */}
-      <div className="fixed top-4 left-5 z-50 flex items-center gap-3">
-        {currentIndex > 0 && (
-          <button
-            onClick={handleBack}
-            className="w-10 h-10 rounded-2xl bg-card border border-border flex items-center justify-center hover:bg-secondary transition-colors shadow-card"
-          >
-            <ChevronLeft className="w-5 h-5 text-muted-foreground" />
+  if (authLoading || coursesLoading || isLoading || (questions.length > 0 && !session.length))
+    return <StudyFrame><main className="study-single">Loading quiz…</main></StudyFrame>;
+  if (!user) return null;
+  if (!course || !question) return <StudyFrame><main className="study-single"><h1>Quiz unavailable</h1>
+    <Link className="bare" to={"/course/" + id}>Back to course</Link></main></StudyFrame>;
+  return <StudyFrame>
+    <div className="reading-room quiz-study">
+      <header className="reader-head"><div className="reader-bar">
+        <Link className="icon-btn" to={"/course/" + id} aria-label="Back to course"><ArrowLeft size={21} /></Link>
+        <div className="reader-switch"><strong>{course.code}</strong><small>Confidence check</small></div>
+      </div><div className="quiz-progress"><span style={{ width: (finished ? 100 : (position + 1) / session.length * 100) + "%" }} /></div></header>
+      {finished ? <main className="reader-body quiz-result-study">
+        <p className="book-meta">Quiz complete · {course.code}</p>
+        <div className="quiz-result-heading"><h1>{Math.round(score / session.length * 100)}%</h1><ReferenceScholar pose="book" /></div>
+        <p className="form-caption">{score} of {session.length} correct</p>
+        <div className="course-actions">
+          <button className="btn btn-ink" onClick={restart}><RotateCcw size={17} /> Try again</button>
+          <button className="btn btn-outline" onClick={() => setReview(!review)}>{review ? "Hide review" : "Review answers"}</button>
+          <Link className="btn btn-outline" to={"/course/" + id}>Course <ArrowRight size={17} /></Link>
+        </div>
+        {review && <div className="quiz-review-list">{session.map((q, i) => <section key={q.id}>
+          <p className="book-meta">Question {i + 1}</p><h2>{renderWithMath(q.quiz_question_text)}</h2>
+          <p>{q.quiz_options[answers[i]]?.is_correct ? <Check size={16} /> : <X size={16} />} Your answer: {q.quiz_options[answers[i]]?.text}</p>
+          <p>Correct answer: {q.quiz_options.find(o => o.is_correct)?.text || "Unavailable"}</p>
+          {q.hint && <p className="form-caption">{q.hint}</p>}
+        </section>)}</div>}
+      </main> : <>
+        <main className="reader-body quiz-body">
+          <p className="book-meta">Question {position + 1} of {session.length}{!owned && " · Free preview"}</p>
+          <h1>{renderWithMath(question.quiz_question_text)}</h1>
+          <div className="quiz-options">{question.quiz_options.map((option, i) => <button type="button" key={i}
+            aria-pressed={selected === i} onClick={() => setAnswers(prev => ({ ...prev, [position]: i }))}>
+            <span>{String.fromCharCode(65 + i)}</span><div>{renderWithMath(option.text)}</div>
+          </button>)}</div>
+        </main>
+        <footer className="reader-foot"><div className="reader-bar">
+          <button className="bare" disabled={position === 0} onClick={() => setPosition(position - 1)}><ArrowLeft size={17} /> Back</button>
+          <button className="btn btn-ink" disabled={selected === undefined || saving}
+            onClick={() => position === session.length - 1 ? void finish() : setPosition(position + 1)}>
+            {position === session.length - 1 ? saving ? "Saving…" : "Finish quiz" : "Next question"} <ArrowRight size={17} />
           </button>
-        )}
-        <span className="text-xs font-mono text-muted-foreground tracking-wider">
-          {currentIndex + 1} of {activeQuestions.length}
-        </span>
-      </div>
-
-      {/* Main content — A4 Paper rule */}
-      <div className="flex-1 flex flex-col justify-center px-5 py-24 max-w-2xl mx-auto w-full">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentIndex}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.25 }}
-          >
-            {/* Question */}
-            <h2
-              className="text-xl md:text-2xl font-display font-bold text-foreground text-center mb-10 leading-snug"
-              style={{ letterSpacing: '-0.05em' }}
-            >
-              {renderWithMath(currentQuestion.quiz_question_text)}
-            </h2>
-
-            {/* Option Cards — NO radio dots, entire card is the button */}
-            <div className="space-y-3 mb-8">
-              {options.map((option, i) => (
-                <motion.button
-                  key={i}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                  className={getOptionStyle(i)}
-                  onClick={() => handleSelect(i)}
-                  disabled={isTransitioning}
-                >
-                  <span className="text-sm font-medium text-foreground leading-relaxed">
-                    {renderWithMath(option.text)}
-                  </span>
-                </motion.button>
-              ))}
-            </div>
-
-            {/* Finish button — shows on last question when all answered */}
-            {isLastQuestion && allAnswered && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex justify-center"
-              >
-                <button
-                  onClick={handleFinish}
-                  className="px-8 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold text-sm shadow-card hover:shadow-card-hover hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
-                >
-                  Finish Quiz
-                </button>
-              </motion.div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+        </div></footer>
+      </>}
     </div>
-  );
+  </StudyFrame>;
 }
