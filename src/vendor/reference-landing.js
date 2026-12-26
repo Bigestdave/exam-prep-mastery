@@ -1,4 +1,4 @@
-let ReferenceScholar, ReferenceBook, ReferenceBrand;
+let ReferenceScholar, ReferenceBook, ReferenceBrand, mountReferenceStudy;
 const referenceLanding = (() => {
   var sB = Object.create;
   var Mh = Object.defineProperty;
@@ -25268,8 +25268,7 @@ Error generating stack: ` +
     };
 
   function rd(catalogue, dept, level) {
-    const matches = catalogue.filter(c => c.dept === dept && c.level === level);
-    return matches.length ? matches : catalogue.slice(0, 3);
+    return catalogue.filter(c => c.dept === dept && c.level === level);
   }
   function sd(catalogue, slug) { return catalogue.find(c => c.slug === slug); }
   function Tt(course, number = 1, second = false) {
@@ -25283,7 +25282,8 @@ Error generating stack: ` +
     const number = parseInt(part, 10);
     const question = course?.questions[number - 1];
     if (!question) return;
-    return { ...question, course, number, label: part, id, isFree: number === 1 };
+    return { ...question, course, number, label: part, id, isFree: number === 1,
+      next: number < course.questions.length ? Tt(course, number + 1) : undefined };
   }
   var Bo = j(oe());
   var U = j(Pe()),
@@ -25898,7 +25898,7 @@ Error generating stack: ` +
                 a
                   ? "Reading now"
                   : t.unlocked.includes(e.slug)
-                    ? `${r} of 15 reviewed`
+                    ? `${r} of ${e.questions.length} reviewed`
                     : "Preview",
               ],
             }),
@@ -26985,7 +26985,7 @@ Error generating stack: ` +
         : "Enter a first name.",
     GE = (e) => new Promise((t) => setTimeout(t, e));
   var O = j(Pe());
-  function Zv({ values: e, onChange: t, error: a }) {
+  function Zv({ values: e, onChange: t, error: a, departments, levels }) {
     let o = !!a && !Ih(e.name) && !e.dept;
     return (0, O.jsxs)("div", {
       className: "academic-fields",
@@ -27039,7 +27039,7 @@ Error generating stack: ` +
                       disabled: !0,
                       children: "Select your department",
                     }),
-                    Object.entries(Pn).map(([r, s]) =>
+                    (departments ? departments.map(d => [d, d]) : Object.entries(Pn)).map(([r, s]) =>
                       (0, O.jsx)("option", { value: r, children: s }, r),
                     ),
                   ],
@@ -27063,7 +27063,7 @@ Error generating stack: ` +
             (0, O.jsx)(Ss, {
               label: "Level",
               value: e.level,
-              options: wl,
+              options: levels || wl,
               onChange: (r) => t({ level: r }),
             }),
           ],
@@ -27824,8 +27824,8 @@ Error generating stack: ` +
                     children: [
                       "Question ",
                       t.label,
-                      " of 15",
-                      t.isFree ? " \xB7 Free" : ` \xB7 ${t.marks} marks`,
+                      " of ", a.questions.length,
+                      t.isFree ? " \xB7 Free" : t.marks ? ` \xB7 ${t.marks} marks` : "",
                     ],
                   }),
                   (0, z.jsx)("button", {
@@ -28133,7 +28133,7 @@ Error generating stack: ` +
             (0, M.jsxs)("div", {
               children: [
                 (0, M.jsx)("strong", { children: t.name }),
-                (0, M.jsxs)("p", { children: [Pn[t.dept], " \xB7 ", t.level] }),
+              (0, M.jsxs)("p", { children: [Pn[t.dept] || t.dept, " \xB7 ", t.level] }),
                 (0, M.jsx)("p", { children: t.email }),
               ],
             }),
@@ -28164,11 +28164,11 @@ Error generating stack: ` +
           onClick: () => o({ name: "access", fromAccount: !0 }),
           children: ["Payments and access", (0, M.jsx)(qt, { size: 16 })],
         }),
-        (0, M.jsxs)("button", {
+        e.isAdmin && (0, M.jsx)("button", {
           type: "button",
           className: "account-link",
-          onClick: () => a(!0),
-          children: ["Switch student", (0, M.jsx)(qt, { size: 16 })],
+          onClick: e.goAdmin,
+          children: "Admin dashboard",
         }),
         (0, M.jsx)("button", {
           type: "button",
@@ -28178,7 +28178,7 @@ Error generating stack: ` +
         }),
         (0, M.jsx)("p", {
           className: "device-message",
-          children: "Demo profile \xB7 Your progress stays in this browser.",
+          children: "Your bookmarks and reading position sync to your account.",
         }),
       ],
     });
@@ -28214,6 +28214,8 @@ Error generating stack: ` +
         }),
         (0, M.jsx)(Zv, {
           values: s,
+          departments: e.departments,
+          levels: e.levels,
           onChange: (u) => {
             (n({ ...s, ...u }), l(""));
           },
@@ -28279,7 +28281,7 @@ Error generating stack: ` +
         (0, M.jsx)("p", {
           className: "form-caption",
           children: l
-            ? "All 15 answers are unlocked."
+            ? "All answers are unlocked."
             : "The first answer is free. Unlock the course for the rest.",
         }),
         (0, M.jsxs)("div", {
@@ -28377,7 +28379,7 @@ Error generating stack: ` +
   function nU({ kit: e, course: t }) {
     let a = e.offline
         ? t.code
-        : `${window.location.origin}${window.location.pathname}#/sample/${Tt(t)}`,
+        : e.shareLink(t),
       [o, r] = (0, uo.useState)(""),
       s = (0, uo.useRef)(null);
     async function n() {
@@ -28428,11 +28430,7 @@ Error generating stack: ` +
       children: [
         (0, M.jsxs)("p", {
           className: "form-caption",
-          children: [
-            "Unlock all 15 answers for ",
-            Ls(ys),
-            " per course. Choose one or more courses for a single payment.",
-          ],
+              children: "Choose one or more courses for a single payment.",
         }),
         t.map((r) => {
           let s = a.includes(r.slug),
@@ -28454,7 +28452,7 @@ Error generating stack: ` +
                   children: [
                     (0, M.jsxs)("span", {
                       className: "book-meta",
-                      children: [r.code, " \xB7 ", n ? "Unlocked" : Ls(ys)],
+                      children: [r.code, " \xB7 ", n ? "Unlocked" : Ls(r.price)],
                     }),
                     (0, M.jsx)("strong", { children: r.title }),
                   ],
@@ -28488,28 +28486,19 @@ Error generating stack: ` +
     let L = t?.course || l?.course || n[0],
       h = t?.course && !n.some((R) => R.slug === L.slug) ? [L, ...n] : n,
       p = h.filter((R) => a.includes(R.slug)),
-      x = Ls(ys * p.length);
+      x = Ls(p.reduce((sum, course) => sum + course.price, 0));
     function v() {
       i(t?.fromAccount ? { name: "account" } : null);
     }
     function b() {
       d || i(null);
     }
-    function T() {
-      !p.length ||
-        d ||
-        !t ||
-        (m(!0),
-        (g.current = window.setTimeout(
-          () => {
-            (e.update({
-              unlocked: [...new Set([...r.unlocked, ...p.map((R) => R.slug)])],
-            }),
-              m(!1),
-              i({ ...t, name: "success" }));
-          },
-          y ? 120 : 750,
-        )));
+    async function T() {
+      if (!p.length || d || !t) return;
+      m(!0);
+      try {
+        if (await e.checkout(p.map(R => R.slug))) i({ ...t, name: "success" });
+      } finally { m(!1); }
     }
     let C = (R) =>
         (0, M.jsx)("button", {
@@ -28591,7 +28580,7 @@ Error generating stack: ` +
             (N = (0, M.jsxs)(ke, {
               variant: "ink",
               onClick: () => c(L),
-              children: ["Unlock ", L.code, " \xB7 ", Ls(ys)],
+              children: ["Unlock ", L.code, " \xB7 ", Ls(L.price)],
             })));
         break;
       case "share":
@@ -28604,7 +28593,7 @@ Error generating stack: ` +
               (0, M.jsx)("p", {
                 className: "form-caption",
                 children: r.unlocked.length
-                  ? "Your unlocked courses on this device. All payments in this demo are simulated."
+                  ? "Your unlocked courses."
                   : "No courses unlocked yet. The first answer in each course is free.",
               }),
               r.unlocked.map((R) => {
@@ -28644,7 +28633,7 @@ Error generating stack: ` +
           })));
         break;
       case "checkout":
-        ((I = "Demo checkout"),
+        ((I = "Checkout"),
           (B = C(() => i({ ...t, name: "unlock" }))),
           (A = (0, M.jsxs)(M.Fragment, {
             children: [
@@ -28654,7 +28643,7 @@ Error generating stack: ` +
                   p.length,
                   " ",
                   p.length === 1 ? "course" : "courses",
-                  " \xB7 15 answers each",
+                  " selected",
                 ],
               }),
               p.map((R) =>
@@ -28669,7 +28658,7 @@ Error generating stack: ` +
                           R.title,
                         ],
                       }),
-                      (0, M.jsx)("span", { children: Ls(ys) }),
+                      (0, M.jsx)("span", { children: Ls(R.price) }),
                     ],
                   },
                   R.slug,
@@ -28686,7 +28675,7 @@ Error generating stack: ` +
                 className: "no-charge",
                 children: [
                   (0, M.jsx)(ps, { size: 17 }),
-                  "This payment is simulated. You won\u2019t be charged.",
+                  "Continue to Paystack to complete your payment.",
                 ],
               }),
             ],
@@ -28695,7 +28684,7 @@ Error generating stack: ` +
             variant: "ink",
             busy: d,
             onClick: T,
-            children: ["Confirm demo payment \xB7 ", x],
+            children: ["Pay with Paystack \xB7 ", x],
           })));
         break;
       case "success": {
@@ -28712,13 +28701,13 @@ Error generating stack: ` +
               (0, M.jsx)(_v, {}),
               (0, M.jsxs)("p", {
                 children: [
-                  "You can now read all 15 answers in ",
+                "You can now read all answers in ",
                   p.map((X) => X.code).join(", "),
                   ".",
                 ],
               }),
               (0, M.jsx)("small", {
-                children: "Demo complete. No money was taken.",
+                children: "Your payment has been confirmed.",
               }),
             ],
           })),
@@ -28846,7 +28835,7 @@ Error generating stack: ` +
               children: [
                 (0, _.jsxs)("p", {
                   className: "book-meta",
-                  children: ["Question ", u.label, " \xB7 ", u.marks, " marks"],
+                  children: ["Question ", u.label, u.marks ? ` \xB7 ${u.marks} marks` : ""],
                 }),
                 (0, _.jsx)("h2", { children: u.prompt }),
                 (0, _.jsx)("p", { className: "intro-paragraph", children: f }),
@@ -28879,7 +28868,7 @@ Error generating stack: ` +
       } = e,
       f = Mt(t, a.last),
       c = a.saved.length,
-      d = l.every((m) => a.unlocked.includes(m.slug));
+      d = l.length > 0 && l.every((m) => a.unlocked.includes(m.slug));
     return (0, _.jsxs)("div", {
       className: "semester",
       children: [
@@ -28959,7 +28948,7 @@ Error generating stack: ` +
                           (0, _.jsx)("span", { children: "\xB7" }),
                           " Question ",
                           f.label,
-                          " of 15",
+                          " of ", f.course.questions.length,
                         ],
                       }),
                       (0, _.jsx)(ke, {
@@ -28971,7 +28960,11 @@ Error generating stack: ` +
                       }),
                     ],
                   })
-                : (0, _.jsx)(uU, { kit: e }, `${a.dept}-${a.level}`),
+                : l.length ? (0, _.jsx)(uU, { kit: e }, `${a.dept}-${a.level}`)
+                  : (0, _.jsxs)("header", { className: "semester-label", children: [
+                    (0, _.jsx)("h1", { children: "Your semester" }),
+                    (0, _.jsx)("button", { className: "bare edit-program", onClick: () => s({ name: "edit" }), children: "Edit semester" })
+                  ] }),
             }),
             (0, _.jsxs)(ge.section, {
               className: "library",
@@ -29010,7 +29003,7 @@ Error generating stack: ` +
                   className: "library-top",
                   children: [
                     (0, _.jsx)("h2", { children: "Your courses" }),
-                    d
+                    !l.length ? null : d
                       ? (0, _.jsxs)("button", {
                           type: "button",
                           className: "bare",
@@ -29033,6 +29026,7 @@ Error generating stack: ` +
                         }),
                   ],
                 }),
+                !l.length && (0, _.jsx)("p", { className: "form-caption", children: "No published courses are available for this semester yet." }),
                 (0, _.jsx)("div", {
                   className: "library-list",
                   children: l.map((m, y) =>
@@ -29055,9 +29049,8 @@ Error generating stack: ` +
                 (0, _.jsxs)("p", {
                   className: "demo-flag",
                   children: [
-                    "Sample catalogue ",
-                    (0, _.jsx)("span", { children: "\xB7" }),
-                    " Progress saved on this device",
+                    e.syncStatus === "offline" ? "Progress saved on this device · Sync pending" :
+                      e.syncStatus === "syncing" || e.syncStatus === "loading" ? "Syncing progress…" : "Progress synced",
                   ],
                 }),
               ],
@@ -29069,7 +29062,9 @@ Error generating stack: ` +
   }
   function QE(e) {
     let { user: t, update: a, navigate: o, catalogue: r, where: s } = e,
-      [n, i] = (0, xr.useState)(null),
+      [n, i] = (0, xr.useState)(() => e.initialCourse
+        ? { name: "questions", course: sd(r, e.initialCourse) }
+        : e.initialPanel === "saved" ? { name: "saved" } : null),
       [l, u] = (0, xr.useState)([]),
       [f, c] = (0, xr.useState)(""),
       d = (0, xr.useRef)(0),
@@ -29176,6 +29171,16 @@ Error generating stack: ` +
   ReferenceScholar = gr;
   ReferenceBook = Sh;
   ReferenceBrand = Rn;
+  mountReferenceStudy = function (element, initial) {
+    const root = (0, oB.createRoot)(element);
+    const render = props => root.render((0, D.jsx)("div", {
+      className: "lcu",
+      "data-theme": props.dark ? "dark" : "light",
+      children: (0, D.jsx)(QE, props)
+    }));
+    render(initial);
+    return { update: render, unmount: () => root.unmount() };
+  };
   return function mountLanding(element, initial) {
     const root = (0, oB.createRoot)(element);
     const render = props => root.render((0, D.jsx)("div", {
@@ -29187,4 +29192,4 @@ Error generating stack: ` +
   };
 })();
 export default referenceLanding;
-export { ReferenceScholar, ReferenceBook, ReferenceBrand };
+export { ReferenceScholar, ReferenceBook, ReferenceBrand, mountReferenceStudy };

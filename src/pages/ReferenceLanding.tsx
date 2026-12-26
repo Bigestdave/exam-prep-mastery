@@ -18,7 +18,7 @@ type Preview = {
 export default function ReferenceLanding() {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<ReturnType<typeof mountLanding> | null>(null);
-  const { user, profile, isLoading } = useAuth();
+  const { user, profile } = useAuth();
   const { courses } = useCourses();
   const navigate = useNavigate();
   const [previews, setPreviews] = useState<Preview[]>([]);
@@ -48,12 +48,6 @@ export default function ReferenceLanding() {
     return () => { active = false; };
   }, [previewCourses]);
 
-  useEffect(() => {
-    if (!isLoading && user && profile) {
-      navigate(profile.faculty && profile.level ? "/dashboard" : "/onboarding", { replace: true });
-    }
-  }, [isLoading, user, profile, navigate]);
-
   const catalogue = useMemo(() => previews.length ? previews : samples.map(s => ({
     ...s, title: s.title + " (sample)"
   })), [previews]);
@@ -65,7 +59,7 @@ export default function ReferenceLanding() {
     navigate((mode === "sign-in" ? "/login" : "/signup") + redirect);
   }, [navigate, previews, user]);
 
-  const props = useMemo(() => ({ catalogue, enter, profile: null, shared: null, resume: false }), [catalogue, enter]);
+  const props = useMemo(() => ({ catalogue, enter, profile: user && profile ? profile : null, shared: null, resume: false }), [catalogue, enter, user, profile]);
   useEffect(() => {
     if (!host.current) return;
     const instance = mountLanding(host.current, props);

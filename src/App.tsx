@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 
@@ -11,25 +11,25 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
-import Dashboard from "./pages/Dashboard";
+import ReferenceStudy from "./pages/ReferenceStudy";
 import AdminDashboard from "./pages/AdminDashboard";
-import ModifierDashboard from "./pages/ModifierDashboard";
-import CourseDetail from "./pages/CourseDetail";
-import AnswerView from "./pages/AnswerView";
-import RequestCourse from "./pages/RequestCourse";
-import Quiz from "./pages/Quiz";
-import QuizHub from "./pages/QuizHub";
 import VipRedirect from "./pages/VipRedirect";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
-import SavedQuestions from "./pages/SavedQuestions";
-import SavedRevision from "./pages/SavedRevision";
 
 const queryClient = new QueryClient();
 const Landing = lazy(() => import("./pages/ReferenceLanding"));
 const landing = <Suspense fallback={<div className="student-page" />}><Landing /></Suspense>;
 
 const workspace = (page: React.ReactNode) => <div className="app-workspace">{page}</div>;
+
+function LegacyCourse({ reader = false }: { reader?: boolean }) {
+  const { id, questionId } = useParams();
+  const query = reader
+    ? "?read=" + encodeURIComponent(id + "/" + (Number(questionId) + 1))
+    : "?course=" + encodeURIComponent(id || "");
+  return <Navigate to={"/dashboard" + query} replace />;
+}
 
 const AppContent = () => {
   return (
@@ -47,21 +47,21 @@ const AppContent = () => {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/admin" element={workspace(<AdminDashboard />)} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/course/:id" element={<CourseDetail />} />
-          <Route path="/course/:id/answer/:questionId" element={<AnswerView />} />
-          <Route path="/course/:id/quiz" element={<Quiz />} />
-          <Route path="/quiz-hub" element={<QuizHub />} />
-          <Route path="/request-course" element={<RequestCourse />} />
+          <Route path="/dashboard" element={<ReferenceStudy />} />
+          <Route path="/course/:id" element={<LegacyCourse />} />
+          <Route path="/course/:id/answer/:questionId" element={<LegacyCourse reader />} />
+          <Route path="/course/:id/quiz" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/quiz-hub" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/request-course" element={<Navigate to="/dashboard" replace />} />
           <Route path="/profile" element={<Navigate to="/dashboard" replace />} />
           <Route path="/library" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/saved" element={<SavedQuestions />} />
-          <Route path="/saved/revise" element={<SavedRevision />} />
+          <Route path="/saved" element={<Navigate to="/dashboard?panel=saved" replace />} />
+          <Route path="/saved/revise" element={<Navigate to="/dashboard?view=revision" replace />} />
           
           <Route path="/upload" element={<Navigate to="/dashboard" replace />} />
           <Route path="/ambassador" element={<Navigate to="/dashboard" replace />} />
           <Route path="/withdraw" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/modifier" element={<ModifierDashboard />} />
+          <Route path="/modifier" element={<Navigate to="/dashboard" replace />} />
           <Route path="/become-ambassador" element={<Navigate to="/dashboard" replace />} />
           <Route path="/vip/:code" element={<VipRedirect />} />
           <Route path="*" element={<NotFound />} />

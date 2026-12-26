@@ -15,7 +15,7 @@ export function AuthLayout({ title, description, step, steps = 1, children }: {
       </header>
       <main className="auth-main"><div className="auth-frame">
         <div className="auth-stage">
-          <div className="auth-art"><ReferenceScholar pose={step === 2 ? "think" : "book"} /></div>
+          <div className="auth-art"><ReferenceScholar pose={step === 2 ? "mail" : title === "Create your account" ? "hello" : "book"} /></div>
           <div className="auth-intro"><h1>{title}</h1><p>{description}</p></div>
           {children}
         </div>
