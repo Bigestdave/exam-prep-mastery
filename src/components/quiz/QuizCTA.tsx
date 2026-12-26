@@ -39,10 +39,10 @@ export function QuizCTA({ courseId, courseCode }: QuizCTAProps) {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-card border border-accent/20 rounded-3xl p-5 mb-6 shadow-card"
+        className="mb-6 rounded-3xl border border-primary/15 bg-card p-5 shadow-card md:p-6"
       >
         <div className="flex items-center gap-4 mb-3">
-          <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center flex-shrink-0">
+          <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-primary/10">
             <Lightbulb className="w-6 h-6 text-accent" />
           </div>
           <div className="flex-1">
@@ -59,7 +59,7 @@ export function QuizCTA({ courseId, courseCode }: QuizCTAProps) {
           whileTap={{ scale: 0.96 }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
           onClick={() => navigate(`/course/${courseId}/quiz`)}
-          className="w-full h-12 bg-accent text-accent-foreground rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-card"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
         >
           Try Free Quiz
           <ArrowRight className="w-4 h-4" />
@@ -80,7 +80,7 @@ export function QuizCTA({ courseId, courseCode }: QuizCTAProps) {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-border rounded-3xl p-5 mb-6 shadow-card"
+      className="mb-6 rounded-3xl border border-border/80 bg-card p-5 shadow-card md:p-6"
     >
       <div className="flex items-center gap-4 mb-4">
         <div className="relative w-14 h-14 flex-shrink-0">
@@ -127,7 +127,7 @@ export function QuizCTA({ courseId, courseCode }: QuizCTAProps) {
         whileTap={{ scale: 0.96 }}
         transition={{ type: "spring", stiffness: 400, damping: 30 }}
         onClick={() => navigate(`/course/${courseId}/quiz`)}
-        className="w-full h-12 bg-accent text-accent-foreground rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-card"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
       >
         {hasAttempted ? "Retake" : "Take"} Confidence Check
         <ArrowRight className="w-4 h-4" />

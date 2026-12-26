@@ -273,15 +273,15 @@ export default function QuizResult({
             </p>
 
             {/* Upsell card — visually distinct */}
-            <div className="rounded-3xl p-6 bg-foreground text-background shadow-elevated relative overflow-hidden">
+            <div className="relative overflow-hidden rounded-3xl border border-primary/15 bg-primary/5 p-6 text-foreground shadow-card">
               <div className="relative z-10">
-                <p className="text-sm font-display font-bold text-background mb-2" style={{ letterSpacing: "-0.03em" }}>
+                <p className="mb-2 text-base font-display font-semibold text-foreground">
                   {fullQuizCount > 0
                     ? `The real exam pulls from ${fullQuizCount} questions across your course.`
                     : "The real exam pulls from the full course — not a short preview."}
                 </p>
 
-                <p className="text-xs text-background/70 leading-relaxed mb-5">
+                <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
                   {upsellVariant === "challenge"
                     ? "Your free quiz covered just one slice. Your lecturer can test everything. Can you keep this score across the full set?"
                     : "You found gaps early — that’s good. Unlock the full quiz + solved answers so you can fix them before the exam hall."}
@@ -290,19 +290,18 @@ export default function QuizResult({
                 <motion.button
                   whileTap={{ scale: 0.96 }}
                   onClick={() => navigate(`/course/${courseId}`)}
-                  className="w-full h-12 bg-background text-foreground rounded-2xl font-display font-bold text-sm flex items-center justify-center gap-2 shadow-card"
-                  style={{ letterSpacing: "-0.05em" }}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
                 >
                   Unlock Everything · ₦{fullPrice.toLocaleString()}
                   <ArrowRight className="w-4 h-4" />
                 </motion.button>
 
-                <p className="text-[11px] text-background/60 text-center mt-3 italic">Less than one photocopy.</p>
+                <p className="mt-3 text-center text-xs italic text-muted-foreground">Less than one photocopy.</p>
 
                 {/* Keep the original dare line, but only when it makes sense */}
                 {upsellVariant === "challenge" && percentage >= 70 && (
-                  <p className="text-[11px] text-background/60 text-center mt-3">
-                    Can you keep <span className="font-bold text-background">{percentage}%</span> across the full course?
+                    <p className="mt-3 text-center text-xs text-muted-foreground">
+                    Can you keep <span className="font-bold text-foreground">{percentage}%</span> across the full course?
                   </p>
                 )}
               </div>
@@ -473,8 +472,7 @@ export default function QuizResult({
               <motion.button
                 whileTap={{ scale: 0.96 }}
                 onClick={() => navigate(`/course/${nextUnowned.id}`)}
-                className="w-full bg-foreground text-background rounded-2xl p-4 flex items-center justify-between font-display font-bold text-sm shadow-card"
-                style={{ letterSpacing: "-0.05em" }}
+                className="flex w-full items-center justify-between rounded-full bg-primary p-4 text-left text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
               >
                 <span>Secure Next: {nextUnowned.code} — ₦{(nextUnowned.price || 1000).toLocaleString()}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -491,8 +489,7 @@ export default function QuizResult({
             onClick={() => {
               window.location.href = `/course/${courseId}/quiz`;
             }}
-            className="w-full h-14 bg-foreground text-background rounded-2xl font-display font-bold flex items-center justify-center gap-2 shadow-card text-sm"
-            style={{ letterSpacing: "-0.05em" }}
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
           >
             <RotateCcw className="w-4 h-4" />
             Retake Confidence Check
@@ -503,8 +500,7 @@ export default function QuizResult({
             <>
               <button
                 onClick={() => navigate(`/course/${courseId}`)}
-                className="w-full h-14 bg-card border border-border rounded-2xl font-display font-bold text-foreground text-sm"
-                style={{ letterSpacing: "-0.05em" }}
+                className="h-14 w-full rounded-full border border-border bg-card text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
               >
                 Back to {courseCode}
               </button>

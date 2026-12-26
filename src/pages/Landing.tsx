@@ -37,7 +37,7 @@ export default function Landing() {
   }, [user, isLoading, profile, navigate]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground">
       <Header isLoggedIn={!!user} userName={profile?.full_name || ''} />
       <LandingHero />
       <LandingTrustBar />

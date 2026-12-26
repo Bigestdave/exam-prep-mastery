@@ -113,32 +113,32 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen bg-background flex">
       {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-navy p-12 flex-col justify-between">
-        <Link to="/login" className="flex items-center gap-2 text-primary-foreground">
+      <div className="hidden overflow-hidden border-r border-border/70 bg-secondary/55 p-12 lg:flex lg:min-h-screen lg:w-[43%] lg:flex-col lg:justify-between xl:p-16">
+        <Link to="/login" className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-4 h-4" />
           Back to login
         </Link>
         
         <div>
-          <div className="w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center mb-8">
-            <GraduationCap className="w-8 h-8 text-primary" />
+          <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+            <GraduationCap className="h-7 w-7 text-primary" />
           </div>
-          <h1 className="text-4xl font-bold text-primary-foreground mb-4">
+          <h1 className="mb-4 max-w-md text-4xl font-display font-medium leading-[1.05] text-foreground xl:text-5xl">
             Create new password
           </h1>
-          <p className="text-lg text-primary-foreground/70">
+          <p className="max-w-sm text-base leading-relaxed text-muted-foreground">
             Choose a strong password for your account.
           </p>
         </div>
         
-        <p className="text-sm text-primary-foreground/50">
+        <p className="text-sm text-muted-foreground">
           © 2025 LCU Prep
         </p>
       </div>
 
       {/* Right Panel - Form */}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-md">
+      <div className="flex flex-1 items-center justify-center px-5 py-10 md:px-10 lg:px-14">
+        <div className="w-full max-w-md rounded-3xl border border-border/70 bg-card p-6 shadow-card md:p-10">
           <Link to="/login" className="lg:hidden flex items-center gap-2 text-muted-foreground mb-8">
             <ArrowLeft className="w-4 h-4" />
             Back to login

@@ -19,10 +19,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
-        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Newsreader"', 'Georgia', 'serif'],
+        sans: ['"Inter"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
-        serif: ['"DM Serif Display"', 'Georgia', 'serif'],
+        serif: ['"Newsreader"', 'Georgia', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -69,6 +69,10 @@ export default {
           muted: "hsl(var(--cream-muted))",
         },
         "academic-green": "hsl(var(--academic-green))",
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          light: "hsl(var(--success-light))",
+        },
         "tier-silver": "hsl(var(--tier-silver))",
         "badge-free": {
           bg: "hsl(var(--badge-free-bg))",

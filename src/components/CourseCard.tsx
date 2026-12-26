@@ -19,24 +19,26 @@ export function CourseCard({ id, code, title, isOwned = false, questionsCount = 
     >
       <Link 
         to={`/course/${id}`}
-        className="flex flex-col bg-card border border-border rounded-2xl p-5 card-float transition-all duration-200 group h-full"
+        className="group flex h-full flex-col rounded-2xl border border-border/80 bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-card-hover sm:p-5"
       >
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-mono font-semibold text-muted-foreground tracking-wider uppercase">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <span className="truncate text-[11px] font-mono font-medium tracking-[0.12em] text-muted-foreground uppercase">
             {code}
           </span>
           {isOwned ? (
-            <CheckCircle className="w-4 h-4 text-accent" />
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/8 px-2 py-1 text-[10px] font-medium text-accent">
+              <CheckCircle className="h-3 w-3" /> Unlocked
+            </span>
           ) : (
-            <Lock className="w-3.5 h-3.5 text-muted-foreground/50" />
+            <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
           )}
         </div>
         
-        <h3 className="leading-snug line-clamp-2 flex-1">
+        <h3 className="line-clamp-2 flex-1 text-base font-semibold leading-snug text-foreground sm:text-lg">
           {title}
         </h3>
         
-        <span className="text-xs font-mono text-muted-foreground mt-3">{questionsCount} Questions</span>
+        <span className="mt-4 border-t border-border/70 pt-3 text-xs text-muted-foreground">{questionsCount} Questions</span>
       </Link>
     </motion.div>
   );

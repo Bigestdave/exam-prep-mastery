@@ -129,12 +129,12 @@ export default function Dashboard() {
       
       <main className="container py-8 px-4 md:px-6">
         {/* Greeting + Stats */}
-        <div className="mb-8">
-          <p className="text-xs text-muted-foreground font-mono tracking-wider uppercase mb-1">
+        <div className="mb-9 border-b border-border/70 pb-6 md:mb-10 md:pb-8">
+          <p className="mb-2 text-[10px] font-mono tracking-[0.16em] text-muted-foreground uppercase">
             {profile?.faculty} · {profile?.level}
           </p>
-          <h1>
-            {profile?.full_name?.split(' ')[0] || 'Student'}
+          <h1 className="text-3xl font-semibold leading-tight tracking-tight md:text-5xl">
+            Welcome, {profile?.full_name?.split(' ')[0] || 'Student'}
           </h1>
         </div>
 
@@ -143,9 +143,12 @@ export default function Dashboard() {
             {/* Semester Readiness */}
             <SemesterReadiness courses={displayCourses.map(c => ({ id: c.id, code: c.code, title: c.title }))} />
 
-            <div className="flex items-center justify-between mb-4">
-              <h2>Your Courses</h2>
-              <span className="text-sm text-muted-foreground">
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <p className="mb-1 text-[10px] font-mono tracking-[0.14em] text-muted-foreground uppercase">This semester</p>
+                <h2 className="text-2xl font-semibold md:text-3xl">Your Courses</h2>
+              </div>
+              <span className="mb-1 shrink-0 text-xs text-muted-foreground sm:text-sm">
                 <span className="font-bold text-foreground">{ownedCount}</span>/{displayCourses.length} unlocked
               </span>
             </div>

@@ -80,13 +80,13 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-10">
-          <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-6">
-            <GraduationCap className="w-8 h-8 text-primary" />
+    <div className="min-h-screen bg-background flex items-center justify-center px-5 py-10 pb-24 md:p-8">
+      <div className="w-full max-w-lg rounded-3xl border border-border/70 bg-card p-6 shadow-card md:p-10">
+        <div className="mb-8 text-center md:mb-10">
+          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+            <GraduationCap className="h-7 w-7 text-primary" />
           </div>
-          <h1 className="text-3xl font-display font-bold text-foreground mb-3">
+          <h1 className="mb-3 text-3xl font-display font-medium leading-tight text-foreground md:text-4xl">
             Almost there!
           </h1>
           <p className="text-muted-foreground text-lg">

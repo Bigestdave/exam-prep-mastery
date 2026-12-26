@@ -312,19 +312,19 @@ export default function AnswerView() {
       <Header isLoggedIn userName={profile?.full_name || ''} />
       
       <main
-        className="container py-8 px-4 max-w-3xl relative z-10"
+        className="container relative z-10 max-w-3xl px-4 py-6 md:py-10"
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
         {/* Persistent Header Navigation */}
         <div className="flex items-center justify-between mb-4 px-1">
-          <Link to={`/course/${id}`} className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground font-medium text-sm transition-colors">
+          <Link to={`/course/${id}`} className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
             <ArrowLeft className="w-4 h-4" /> Back to {course.code}
           </Link>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full h-1 bg-secondary rounded-full overflow-hidden mb-6">
+        <div className="mb-6 h-1 w-full overflow-hidden rounded-full bg-secondary">
           <div
             className="h-full bg-accent transition-all duration-500 ease-out"
             style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }}
@@ -333,15 +333,15 @@ export default function AnswerView() {
 
         {/* Question Card */}
         <div
-          className={`rounded-3xl p-6 md:p-10 shadow-card border mb-8 transition-all duration-500 ease-in-out ${
+          className={`mb-8 rounded-3xl border p-5 shadow-card transition-all duration-500 ease-in-out sm:p-7 md:p-10 ${
             paperMode
               ? 'bg-[#FFFBF0] border-[#E8E0D0]'
               : 'bg-card border-border'
           }`}
         >
-          <div className="flex items-center justify-between mb-6">
+          <div className="mb-6 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className={`text-xs font-display font-bold uppercase tracking-wider transition-colors duration-500 ${paperMode ? 'text-[#1C1917]/50' : 'text-muted-foreground'}`}>
+              <span className={`text-[10px] font-mono font-medium uppercase tracking-[0.14em] transition-colors duration-500 ${paperMode ? 'text-[#1C1917]/50' : 'text-muted-foreground'}`}>
                 Question {questionIndex + 1}
               </span>
               {isFreePreview && !isOwned && <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-badge-free-bg text-badge-free-text font-display">FREE PREVIEW</span>}
@@ -363,8 +363,8 @@ export default function AnswerView() {
             </div>
           </div>
           {/* Clean Editorial Question */}
-          <div className="mb-10 px-1 border-b border-border/30 pb-6">
-            <h1 className="text-xl md:text-2xl font-display font-bold leading-snug text-foreground">
+          <div className="mb-8 border-b border-border/40 px-1 pb-6 sm:mb-10 sm:pb-7">
+            <h1 className="font-serif text-xl font-medium leading-snug text-foreground sm:text-2xl md:text-3xl">
               {renderWithMath(question.question_text)}
             </h1>
           </div>
@@ -388,12 +388,12 @@ export default function AnswerView() {
           className="fixed right-0 top-44 bottom-0 w-[22vw] z-10 md:hidden disabled:opacity-0 bg-transparent"
         />
         {/* Footer Navigation Group */}
-        <div className="flex items-center justify-between pb-20 mt-8 pt-8 border-t border-border/40 px-1">
+        <div className="mt-8 flex items-center justify-between border-t border-border/50 px-1 pb-20 pt-6 sm:pt-8">
           <Button
             variant="outline"
             onClick={goPrev}
             disabled={questionIndex === 0}
-            className="gap-2 rounded-xl font-display font-bold border-border hover:bg-secondary/40 transition-all h-10 px-4"
+            className="h-10 gap-2 rounded-full border-border px-4 font-sans font-medium transition-all hover:bg-secondary/60"
           >
             <ChevronLeft className="w-4 h-4" /> <span className="hidden sm:inline">Previous</span>
           </Button>
@@ -419,14 +419,14 @@ function hasNext(current: number, total: number) {
 function NextButton({ hasNext, isOwned, id, hasQuiz, onClick }: { hasNext: boolean, isOwned: boolean, id: string, hasQuiz?: boolean, onClick?: () => void }) {
   if (hasNext && isOwned) {
     return (
-      <Button onClick={onClick} className="gap-2 rounded-xl shadow-glow font-display font-bold bg-accent hover:bg-accent/90 text-accent-foreground transition-all h-10 px-4">
+      <Button onClick={onClick} className="h-10 gap-2 rounded-full bg-primary px-4 font-sans font-medium text-primary-foreground transition-all hover:bg-primary/90">
         Next Question <ChevronRight className="w-4 h-4" />
       </Button>
     );
   } else if (hasNext && !isOwned) {
     return (
        <Link to={`/course/${id}`}>
-         <Button className="gap-2 rounded-xl font-display font-bold bg-foreground text-background hover:bg-foreground/90 transition-all h-10 px-5 shadow-sm">
+         <Button className="h-10 gap-2 rounded-full bg-primary px-5 font-sans font-medium text-primary-foreground shadow-sm transition-all hover:bg-primary/90">
            Unlock Full Course <ChevronRight className="w-4 h-4" />
          </Button>
        </Link>
@@ -435,7 +435,7 @@ function NextButton({ hasNext, isOwned, id, hasQuiz, onClick }: { hasNext: boole
     return (
       <Link to={`/course/${id}/quiz`}>
         <Button
-          className="gap-2 rounded-xl font-semibold bg-accent hover:bg-accent/90 text-accent-foreground transition-all h-10 px-4 shadow-card text-sm"
+          className="h-10 gap-2 rounded-full bg-primary px-4 font-sans text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90"
         >
           Prove You Are Exam Ready <ChevronRight className="w-4 h-4" />
         </Button>

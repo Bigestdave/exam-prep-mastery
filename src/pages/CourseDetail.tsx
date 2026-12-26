@@ -214,34 +214,34 @@ export default function CourseDetail() {
   const displayCount = isOwned ? questions.length : Math.max(questionCount, questions.length);
 
   return (
-    <div className="min-h-screen bg-background pb-24 md:pb-8">
+    <div className="min-h-screen bg-background pb-28 md:pb-10">
       <Header isLoggedIn userName={profile?.full_name || ''} />
       
-      <main className="container py-8">
+      <main className="container mx-auto max-w-4xl py-7 md:py-10">
         <Link 
           to="/dashboard" 
-          className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors"
+          className="mb-7 inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to courses
         </Link>
 
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="text-sm font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-lg">
+        <div className="mb-8 border-b border-border/70 pb-7 md:mb-10 md:pb-9">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-primary">
               {course.code}
             </span>
             {isOwned && (
-              <span className="text-sm font-medium text-success bg-success-light px-3 py-1.5 rounded-lg flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4" />
+              <span className="flex items-center gap-1.5 rounded-full bg-success-light px-3 py-1.5 text-xs font-medium text-success">
+                <CheckCircle className="h-3.5 w-3.5" />
                 Full Access
               </span>
             )}
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
+          <h1 className="mb-3 max-w-3xl text-3xl font-display font-medium leading-[1.05] tracking-tight text-foreground md:text-5xl">
             {course.title}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm text-muted-foreground md:text-base">
             {displayCount} Tutorial Questions • {course.faculty} • {course.level}
           </p>
         </div>
@@ -280,7 +280,7 @@ export default function CourseDetail() {
               Array.from({ length: displayCount - questions.length }).map((_, i) => (
                 <div 
                   key={`locked-${i}`}
-                  className="opacity-0 animate-fade-in bg-card rounded-xl p-4 border border-border/50 cursor-pointer hover:opacity-80 transition-opacity"
+                  className="opacity-0 animate-fade-in cursor-pointer rounded-2xl border border-border/70 bg-card p-4 shadow-card transition-all hover:border-primary/25 hover:shadow-card-hover"
                   style={{ animationDelay: `${(questions.length + i) * 50}ms`, animationFillMode: 'forwards' }}
                   onClick={openPaymentModal}
                 >
@@ -297,7 +297,7 @@ export default function CourseDetail() {
 
       {/* Mobile Sticky Footer */}
       {!isOwned && (
-        <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-border/50 p-4 shadow-elevated z-50">
+        <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-card/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-elevated backdrop-blur-xl">
           <Button 
             className="w-full h-12 shadow-glow" 
             onClick={openPaymentModal}

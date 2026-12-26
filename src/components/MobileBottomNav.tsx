@@ -15,25 +15,16 @@ function NavItem({ to, icon, label, isActive }: NavItemProps) {
   return (
     <Link
       to={to}
+      aria-current={isActive ? "page" : undefined}
       className={cn(
-        "flex flex-col items-center justify-center w-14 h-full transition-all duration-300 relative group",
-        isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+        "flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-[11px] font-medium transition-colors",
+        isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
       )}
     >
-      <div className={cn("transition-transform duration-300", isActive && "-translate-y-1")}>
-        {icon}
-      </div>
-      
-      <span className={cn(
-        "text-[9px] font-bold absolute bottom-1.5 transition-opacity duration-300", 
-        isActive ? "opacity-100" : "opacity-0"
-      )}>
+      {icon}
+      <span className="leading-none">
         {label}
       </span>
-
-      {isActive && (
-        <span className="absolute -bottom-2 w-1 h-1 bg-primary rounded-full" />
-      )}
     </Link>
   );
 }
@@ -78,8 +69,8 @@ export function MobileBottomNav() {
   const showAmbassador = isRoleLoading ? cachedIsAmbassador : isAmbassador;
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] w-auto md:hidden pointer-events-auto">
-      <nav className="glass-pill rounded-full px-8 h-14 flex items-center gap-3 shadow-elevated">
+    <div className="fixed inset-x-0 bottom-0 z-[9999] md:hidden pointer-events-auto">
+      <nav aria-label="Primary navigation" className="flex items-center gap-1 border-t border-border/80 bg-card/95 px-3 pt-2 shadow-elevated backdrop-blur-xl pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         
         <NavItem
           to="/dashboard"
@@ -88,8 +79,6 @@ export function MobileBottomNav() {
           isActive={activeState === "home"}
         />
         
-        <div className="w-px h-6 bg-foreground/10 mx-2"></div>
-
         {showAmbassador && (
           <>
             <NavItem
@@ -98,7 +87,6 @@ export function MobileBottomNav() {
               label="Upload"
               isActive={activeState === "ambassador"}
             />
-            <div className="w-px h-6 bg-foreground/10 mx-2"></div>
           </>
         )}
         
@@ -108,8 +96,6 @@ export function MobileBottomNav() {
           label="Library"
           isActive={activeState === "library"}
         />
-        
-        <div className="w-px h-6 bg-foreground/10 mx-2"></div>
         
         <NavItem
           to="/profile"

@@ -33,13 +33,13 @@ export function LandingHero() {
           
           <h1 className="text-foreground leading-[1.1] mb-6">
             <motion.span
-              className="block text-[32px] md:text-[52px] lg:text-[64px] font-display font-bold leading-[0.98] tracking-[-0.02em]"
+              className="block font-serif text-[32px] font-medium leading-[0.98] tracking-[-0.035em] md:text-[52px] lg:text-[64px]"
               {...fadeUp(0.1)}
             >
               Every exam question is
             </motion.span>
             <motion.span
-              className="block text-[32px] md:text-[52px] lg:text-[64px] font-display font-bold leading-[0.98] tracking-[-0.02em] mt-1"
+              className="mt-1 block font-serif text-[32px] font-medium leading-[0.98] tracking-[-0.035em] md:text-[52px] lg:text-[64px]"
               {...fadeUp(0.2)}
             >
               already in your tutorial.

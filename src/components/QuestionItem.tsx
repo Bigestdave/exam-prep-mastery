@@ -19,8 +19,8 @@ export function QuestionItem({
   onLockedClick 
 }: QuestionItemProps) {
   const content = (
-    <div className="flex items-start gap-4 p-4 bg-card rounded-xl border border-border/50 hover:shadow-card transition-all duration-200 group cursor-pointer">
-      <span className={`flex-shrink-0 font-display font-bold text-lg ${
+    <div className="group flex cursor-pointer items-start gap-4 rounded-2xl border border-border/80 bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-card-hover sm:p-5">
+      <span className={`flex-shrink-0 font-mono text-xs font-medium tracking-wide sm:text-sm ${
         isUnlocked || isFreePreview 
           ? 'text-foreground' 
           : 'text-muted-foreground/40'
@@ -28,13 +28,13 @@ export function QuestionItem({
         {String(questionIndex + 1).padStart(2, '0')}.
       </span>
       <div className="flex-1 min-w-0">
-        <p className={`text-sm leading-relaxed ${
+        <p className={`text-sm leading-relaxed sm:text-[15px] ${
           isUnlocked || isFreePreview ? 'text-foreground' : 'text-muted-foreground'
         }`}>
           {question}
         </p>
         {isFreePreview && (
-          <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-badge-free-bg text-badge-free-text">
+          <span className="mt-3 inline-flex rounded-full bg-badge-free-bg px-3 py-1 text-[10px] font-semibold tracking-wide text-badge-free-text">
             Free Preview
           </span>
         )}
