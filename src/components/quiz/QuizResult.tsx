@@ -269,7 +269,7 @@ export default function QuizResult({
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mb-6">
             {/* Pivot line (not carded) */}
             <p className="text-sm font-display font-bold text-foreground text-center my-6" style={{ letterSpacing: "-0.03em" }}>
-              {upsellVariant === "challenge" ? `Impressive — but this was only ${total} questions.` : `Good attempt — but this was only ${total} questions.`}
+              {upsellVariant === "challenge" ? `Impressive, but this was only ${total} questions.` : `Good attempt, but this was only ${total} questions.`}
             </p>
 
             {/* Upsell card — visually distinct */}
@@ -278,7 +278,7 @@ export default function QuizResult({
                 <p className="mb-2 text-base font-display font-semibold text-foreground">
                   {fullQuizCount > 0
                     ? `The real exam pulls from ${fullQuizCount} questions across your course.`
-                    : "The real exam pulls from the full course — not a short preview."}
+                    : "The real exam pulls from the full course, not a short preview."}
                 </p>
 
                 <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
@@ -474,7 +474,7 @@ export default function QuizResult({
                 onClick={() => navigate(`/course/${nextUnowned.id}`)}
                 className="flex w-full items-center justify-between rounded-full bg-primary p-4 text-left text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
               >
-                <span>Secure Next: {nextUnowned.code} — ₦{(nextUnowned.price || 1000).toLocaleString()}</span>
+                <span>Secure Next: {nextUnowned.code} · ₦{(nextUnowned.price || 1000).toLocaleString()}</span>
                 <ArrowRight className="w-4 h-4" />
               </motion.button>
             )}

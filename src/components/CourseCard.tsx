@@ -26,9 +26,7 @@ export function CourseCard({ id, code, title, isOwned = false, questionsCount = 
             {code}
           </span>
           {isOwned ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/8 px-2 py-1 text-[10px] font-medium text-accent">
-              <CheckCircle className="h-3 w-3" /> Unlocked
-            </span>
+            <CheckCircle className="h-4 w-4 shrink-0 text-accent" />
           ) : (
             <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
           )}
