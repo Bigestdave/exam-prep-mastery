@@ -6,7 +6,8 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { useCourses } from "@/hooks/useCourses";
 import { useStudyProgress, type StudyMark } from "@/hooks/useStudyProgress";
 import { useToast } from "@/hooks/use-toast";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { LoaderGooeyBlobs } from "@/components/ui/loaders-gooey-blobs";
 import { ReferenceScholar } from "@/components/ReferenceArtwork";
 import { supabase } from "@/integrations/supabase/client";
 import { allDepartments } from "@/data/departments";
@@ -47,6 +48,7 @@ function readHistory(key: string): string[] {
 function StudySurface({ props }: { props: object }) {
   const host = useRef<HTMLDivElement>(null);
   const instance = useRef<ReturnType<typeof mountReferenceStudy> | null>(null);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
     if (!host.current) return;
     const mounted = mountReferenceStudy(host.current, props);
@@ -56,64 +58,55 @@ function StudySurface({ props }: { props: object }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { instance.current?.update(props); }, [props]);
-  return <div className="lcu-reference"><div ref={host} /></div>;
+  return <motion.div
+    className="study-screen-enter"
+    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+    transition={{ duration: reduceMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+  ><div className="lcu-reference"><div ref={host} /></div></motion.div>;
 }
 
-function LoadingBlock({ className }: { className: string }) {
-  return <Skeleton className={className} style={{ backgroundColor: "var(--rule)" }} />;
-}
-
-function SemesterLoadingSkeleton({ dark }: { dark: boolean }) {
-  return <div className="lcu-reference">
-    <div className="lcu" data-theme={dark ? "dark" : "light"}>
-      <div className="study-app" aria-busy="true">
-        <header className="study-header">
-          <div className="flex items-center gap-3">
-            <LoadingBlock className="h-9 w-9 rounded-full" />
-            <LoadingBlock className="h-6 w-28" />
-          </div>
-          <div className="study-tools">
-            <LoadingBlock className="h-9 w-9 rounded-full" />
-            <LoadingBlock className="h-9 w-9 rounded-full" />
-          </div>
-        </header>
-        <main className="semester-layout">
-          <section className="focus-sheet space-y-5">
-            <div className="study-loading-message" role="status" aria-live="polite">
-              <span aria-hidden="true"><ReferenceScholar pose="book" className="study-loading-mascot" /></span>
-              <p>Getting your study space ready…</p>
-            </div>
-            <div className="space-y-3" aria-hidden="true">
-              <LoadingBlock className="h-8 w-full" />
-              <LoadingBlock className="h-8 w-4/5" />
-              <LoadingBlock className="h-4 w-36" />
-            </div>
-            <LoadingBlock className="h-[52px] w-full rounded-xl" />
-          </section>
-          <section className="library" aria-hidden="true">
-            <div className="saved-shelf mb-5">
-              <LoadingBlock className="h-10 w-44" />
-              <LoadingBlock className="h-5 w-16" />
-            </div>
-            <div className="library-top mb-3">
-              <LoadingBlock className="h-7 w-40" />
-              <LoadingBlock className="h-5 w-24" />
-            </div>
-            <div className="library-list">
-              {[0, 1, 2].map(index => <div className="course-row" key={index}>
-                <LoadingBlock className="h-[72px] w-[52px] shrink-0 rounded-md" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <LoadingBlock className="h-4 w-32" />
-                  <LoadingBlock className="h-5 w-4/5" />
-                </div>
-                <LoadingBlock className="h-4 w-4 shrink-0 rounded-full" />
-              </div>)}
-            </div>
-          </section>
-        </main>
-      </div>
+function SemesterLoadingScreen({ dark }: { dark: boolean }) {
+  const reduceMotion = useReducedMotion();
+  return <motion.main
+    className="lcu-reference semester-loading-screen"
+    role="status"
+    aria-live="polite"
+    aria-busy="true"
+    initial={reduceMotion ? false : { opacity: 0, scale: 0.985 }}
+    animate={{ opacity: 1, scale: 1 }}
+    exit={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 1.015 }}
+    transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+  >
+    <div className="lcu semester-loading-canvas" data-theme={dark ? "dark" : "light"}>
+    <div className="semester-loading-content">
+      <motion.div
+        className="semester-loading-mascot-wrap"
+        aria-hidden="true"
+        initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: reduceMotion ? 0 : 0.48, delay: reduceMotion ? 0 : 0.06, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <ReferenceScholar pose="book" className="semester-loading-scholar" />
+      </motion.div>
+      <motion.p
+        className="semester-loading-label"
+        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.32, delay: reduceMotion ? 0 : 0.12 }}
+      >Getting your study space ready</motion.p>
+      <LoaderGooeyBlobs
+        className="semester-loading-dots"
+        size={13}
+        color="var(--blue)"
+        duration={1.45}
+        aria-hidden="true"
+      />
+      <p className="semester-loading-caption">Preparing your courses and saved progress</p>
     </div>
-  </div>;
+    </div>
+  </motion.main>;
 }
 
 export default function ReferenceStudy() {
@@ -361,11 +354,20 @@ export default function ReferenceStudy() {
     initialPanel: params.get("panel") || undefined,
     shareLink: (course: Course) => window.location.origin + "/dashboard?read=" + encodeURIComponent(course.slug + "/1"),
   };
-  if (isLoading || coursesLoading || !user || !profile || (ids && loadedKey !== loadKey && !rows.length))
-    return <SemesterLoadingSkeleton dark={props.dark} />;
-  if (failure) return <div className="lcu-reference"><div className="lcu" data-theme="light"><main className="study-single">
-    <h1>Course data unavailable</h1><p className="form-caption">{failure}</p>
-    <button className="btn btn-ink" onClick={() => setRetry(retry + 1)}>Try again</button>
-  </main></div></div>;
-  return <StudySurface key={user.id} props={props} />;
+  const preparing = isLoading || coursesLoading || !user || !profile || (ids && loadedKey !== loadKey && !rows.length);
+  return <AnimatePresence mode="wait">
+    {preparing ? <SemesterLoadingScreen key="semester-loading" dark={props.dark} /> : failure ? (
+      <motion.div
+        key="study-error"
+        className="study-screen-enter lcu-reference"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.3 }}
+      ><div className="lcu" data-theme={props.dark ? "dark" : "light"}><main className="study-single">
+        <h1>Course data unavailable</h1><p className="form-caption">{failure}</p>
+        <button className="btn btn-ink" onClick={() => setRetry(retry + 1)}>Try again</button>
+      </main></div></motion.div>
+    ) : user ? <StudySurface key={user.id} props={props} /> : null}
+  </AnimatePresence>;
 }

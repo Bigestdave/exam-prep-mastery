@@ -117,9 +117,29 @@
 .lcu-reference .quiz-review-list p { display: flex; align-items: center; gap: 6px; }
 .lcu-reference .revision-done .scholar { width: 110px; margin-bottom: 16px; }
 .lcu-reference .request-study { max-width: 520px; }
-.lcu-reference .study-loading-message { display: flex; align-items: center; gap: 14px; min-height: 90px; }
-.lcu-reference .study-loading-message .study-loading-mascot { width: 76px; height: auto; flex: none; }
-.lcu-reference .study-loading-message p { color: var(--muted); font-size: 15px; font-weight: 520; line-height: 1.45; }
+.lcu-reference.semester-loading-screen {
+  position: fixed; inset: 0; z-index: 1000; min-height: 100vh; min-height: 100svh; display: grid;
+}
+.lcu-reference .semester-loading-canvas {
+  position: relative; display: grid; place-items: center; width: 100%; min-height: 100vh; min-height: 100svh;
+  overflow: hidden; padding: max(32px, env(safe-area-inset-top)) 24px max(36px, env(safe-area-inset-bottom));
+  background: var(--paper); color: var(--ink); isolation: isolate;
+}
+.lcu-reference .semester-loading-canvas::before {
+  position: absolute; z-index: -1; content: ""; width: min(76vw, 430px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--blue) 10%, transparent), transparent 69%);
+  pointer-events: none;
+}
+.lcu-reference .semester-loading-content { display: flex; align-items: center; flex-direction: column; text-align: center; }
+.lcu-reference .semester-loading-mascot-wrap { display: grid; place-items: center; margin-bottom: 26px; }
+.lcu-reference .semester-loading-canvas .semester-loading-scholar { width: clamp(144px, 34vw, 190px); height: auto; }
+.lcu-reference .semester-loading-label {
+  margin: 0; color: var(--ink); font-size: clamp(18px, 4.6vw, 22px); font-weight: 580;
+  letter-spacing: -.035em; line-height: 1.35;
+}
+.lcu-reference .semester-loading-dots { margin-top: 24px; color: var(--blue); }
+.lcu-reference .semester-loading-caption { margin: 17px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.lcu-reference .study-screen-enter { min-height: 100vh; min-height: 100svh; }
 .lcu-reference .resume-heading h1 {
   min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical;
   -webkit-line-clamp: 3; line-clamp: 3; text-wrap: balance;
