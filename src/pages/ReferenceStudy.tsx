@@ -10,10 +10,26 @@ import { supabase } from "@/integrations/supabase/client";
 import { allDepartments } from "@/data/departments";
 import { levels } from "@/data/courses";
 import { PAYSTACK_PUBLIC_KEY } from "@/lib/paystack";
+import { confirmPayment, type PaymentResult, type PendingPayment } from "@/lib/payment-status";
 import { mountReferenceStudy } from "@/vendor/reference-landing.js";
 
 type Row = { course_id: string; question_index: number; question_text: string; answer_text: string };
 type Settings = { theme: string; font: string; size: number; spacing: string };
+
+const paymentKey = (userId: string) => "lcu-pending-payment:" + userId;
+function readPendingPayment(userId: string): PendingPayment | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(paymentKey(userId)) || "null");
+    return value && typeof value.reference === "string" && Array.isArray(value.courseIds) &&
+      value.courseIds.length && value.courseIds.every((id: unknown) => typeof id === "string") ? value : null;
+  } catch { return null; }
+}
+function savePendingPayment(userId: string, payment: PendingPayment | null) {
+  try {
+    if (payment) sessionStorage.setItem(paymentKey(userId), JSON.stringify(payment));
+    else sessionStorage.removeItem(paymentKey(userId));
+  } catch { /* Payment verification can continue without browser storage. */ }
+}
 const defaults: Settings = { theme: "System", font: "Serif", size: 19, spacing: "Regular" };
 const settingsKey = "lcu-reference-settings";
 function readSettings(): Settings {
@@ -48,6 +64,7 @@ export default function ReferenceStudy() {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const initialPayment = useMemo(() => user?.id ? readPendingPayment(user.id) : null, [user?.id]);
   const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const requestedCourse = params.get("course");
   const where = params.get("read") ? "read/" + params.get("read") : params.get("view") === "revision" ? "revision" : "study";
@@ -76,8 +93,8 @@ export default function ReferenceStudy() {
   const relevant = useMemo(() => courses.filter(c =>
     (c.faculty === profile?.faculty && c.level === profile?.level) ||
     purchases.includes(c.id) || progress.saved.some(m => m.courseId === c.id) ||
-    progress.last?.courseId === c.id || c.id === requestedCourse || c.id === readCourse
-  ), [courses, profile?.faculty, profile?.level, purchases, progress.saved, progress.last, requestedCourse, readCourse]);
+    progress.last?.courseId === c.id || c.id === requestedCourse || c.id === readCourse || initialPayment?.courseIds.includes(c.id)
+  ), [courses, profile?.faculty, profile?.level, purchases, progress.saved, progress.last, requestedCourse, readCourse, initialPayment]);
   const ids = relevant.map(c => c.id).sort().join(",");
   const loadKey = (user?.id || "") + ":" + ids + ":" + purchases.slice().sort().join(",");
   useEffect(() => {
@@ -176,53 +193,65 @@ export default function ReferenceStudy() {
     }
   }, [progress, refFor, markFor, user, profile, toast]);
   const initializePayment = usePaystackPayment({ publicKey: PAYSTACK_PUBLIC_KEY });
-  const checkout = useCallback((courseIds: string[]): Promise<boolean> => {
-    if (!user?.email || !courseIds.length) return Promise.resolve(false);
+  const verifyCheckout = useCallback(async (payment: PendingPayment): Promise<PaymentResult> => {
+    if (!user || !payment.reference || !payment.courseIds.length) return "pending";
+    const result = await confirmPayment(payment, {
+      verify: reference => supabase.functions.invoke("verify-payment", { body: { reference } }),
+      purchases: ids => supabase.from("purchases").select("course_id").eq("user_id", user.id).in("course_id", ids),
+    });
+    if (result === "success") {
+      await addPurchases(payment.courseIds);
+      savePendingPayment(user.id, null);
+    }
+    return result;
+  }, [user, addPurchases]);
+
+  const resumePayment = useCallback((): Promise<PaymentResult> => {
+    const payment = user ? readPendingPayment(user.id) : null;
+    return payment ? verifyCheckout(payment) : Promise.resolve("pending");
+  }, [user, verifyCheckout]);
+
+  const checkout = useCallback((courseIds: string[], onProcessing: () => void): Promise<PaymentResult> => {
+    if (!user?.email || !courseIds.length) return Promise.resolve("failed");
     const selected: Course[] = courseIds.flatMap(id => {
       const course = catalogue.find(c => c.slug === id);
       return course ? [course] : [];
     });
-    if (selected.length !== courseIds.length) return Promise.resolve(false);
-    return new Promise<boolean>(resolve => {
+    if (selected.length !== courseIds.length) return Promise.resolve("failed");
+    const reference = "LCU_" + crypto.randomUUID();
+    savePendingPayment(user.id, { reference, courseIds });
+    return new Promise<PaymentResult>(resolve => {
+      let reported = false;
       initializePayment({
         config: {
           email: user.email, amount: selected.reduce((sum, c) => sum + c.price, 0) * 100,
-          reference: "LCU_" + crypto.randomUUID(),
+          reference,
           metadata: { course_id: selected[0].slug, course_code: selected[0].code,
             payment_type: selected.length > 1 ? "bundle" : "single",
             bundle_course_ids: selected.length > 1 ? courseIds : undefined,
             custom_fields: [{ display_name: "Course", variable_name: "course", value: selected.map(c => c.code).join(", ") }] },
         },
-        onClose: () => resolve(false),
-        onSuccess: async (response: { reference?: string }) => {
-          try {
-            const { data, error } = await supabase.functions.invoke("verify-payment", { body: { reference: response.reference } });
-            if (error || !data?.success) throw error || new Error("Payment verification pending");
-            let confirmed = [selected[0].slug];
-            if (selected.length > 1) {
-              for (let attempt = 0; attempt < 5; attempt++) {
-                const result = await supabase.from("purchases").select("course_id").eq("user_id", user.id).in("course_id", courseIds);
-                if (result.data) confirmed = result.data.map(p => p.course_id);
-                if (courseIds.every(id => confirmed.includes(id))) break;
-                await new Promise(resolveDelay => setTimeout(resolveDelay, 1500));
-              }
-            }
-            await addPurchases(confirmed);
-            if (!courseIds.every(id => confirmed.includes(id))) {
-              toast({ title: "Payment received", description: "Some course access is still processing. Refresh shortly." });
-              resolve(false);
-            } else resolve(true);
-          } catch {
-            toast({ title: "Payment verification pending", description: "Your payment may have completed. Check access shortly before paying again.", variant: "destructive" });
-            resolve(false);
+        onClose: () => {
+          if (!reported) {
+            savePendingPayment(user.id, null);
+            resolve("cancelled");
           }
+        },
+        onSuccess: async (response: { reference?: string }) => {
+          if (reported) return;
+          reported = true;
+          const payment = { reference: response.reference || reference, courseIds };
+          savePendingPayment(user.id, payment);
+          onProcessing();
+          try { resolve(await verifyCheckout(payment)); }
+          catch { resolve("pending"); }
         },
       });
     }).catch(() => {
-      toast({ title: "Couldn’t open Paystack", description: "Please try again.", variant: "destructive" });
-      return false;
+      savePendingPayment(user.id, null);
+      return "failed";
     });
-  }, [user, catalogue, initializePayment, addPurchases, toast]);
+  }, [user, catalogue, initializePayment, verifyCheckout]);
   const saved = progress.saved.map(refFor).filter((x): x is string => !!x);
   const last = refFor(progress.last);
   const currentRef = params.get("read");
@@ -237,7 +266,9 @@ export default function ReferenceStudy() {
   };
   const props = {
     user: userData, catalogue, where: validRead ? where : where === "revision" ? where : "study",
-    navigate: go, update, checkout, dark: settings.theme === "Dark" || (settings.theme === "System" && systemDark),
+    navigate: go, update, checkout, resumePayment,
+    initialPayment: initialPayment && initialPayment.courseIds.every(id => catalogue.some(c => c.slug === id)) ? initialPayment : null,
+    dark: settings.theme === "Dark" || (settings.theme === "System" && systemDark),
     signOut: () => { void logout().then(() => navigate("/")); },
     isAdmin, goAdmin: () => navigate("/admin"), departments: allDepartments, levels,
     syncStatus: progress.syncStatus, offline: false,

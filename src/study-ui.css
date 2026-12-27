@@ -126,3 +126,41 @@
 .lcu-reference .lcu[data-theme="dark"] :is(.study-app, .dialog-layer) :is(h1, h2, h3, h4, h5, h6) {
   color: var(--ink);
 }
+
+.lcu-reference .payment-status .payment-spinner {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 12px;
+  border: 3px solid var(--rule);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: payment-spin 0.9s linear infinite;
+}
+@keyframes payment-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lcu-reference .payment-status .payment-spinner { animation: none; }
+}
+
+body:has(.lcu-reference) [data-app-toast-viewport] {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 32px));
+  max-width: none;
+  padding: 0;
+}
+body:has(.lcu-reference) [data-app-toast] {
+  background: #191a1d;
+  color: #f7f6f0;
+  border: 1px solid #35363b;
+  border-radius: 18px;
+  padding: 14px 34px 14px 16px;
+  box-shadow: 0 8px 28px #17181a24;
+}
+body:has(.lcu-reference) [data-app-toast] [data-toast-accent] { background: #9fadff; }
+body:has(.lcu-reference) [data-app-toast].destructive [data-toast-accent] { background: #ff9c9c; }
+body:has(.lcu-reference) [data-app-toast] [toast-close] { color: #f7f6f0; opacity: 0.75; }

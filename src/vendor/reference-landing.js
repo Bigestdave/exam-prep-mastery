@@ -25941,6 +25941,11 @@ Error generating stack: ` +
           }
         );
       }, []),
+      (0, Bo.useLayoutEffect)(() => {
+        // A fast payment callback can reopen a sheet while its exit animates.
+        const dialog = i.current;
+        if (dialog && !dialog.open) dialog.showModal();
+      }, [e]),
       (0, Bo.useEffect)(() => {
         (l.current && (l.current.scrollTop = 0),
           i.current
@@ -28489,15 +28494,27 @@ Error generating stack: ` +
       y = St(),
       g = (0, uo.useRef)(0);
     (0, uo.useEffect)(() => () => window.clearTimeout(g.current), []);
+    (0, uo.useEffect)(() => {
+      if (!e.initialPayment) return;
+      let active = true;
+      const course = sd(s, e.initialPayment.courseIds[0]);
+      void e.resumePayment().then(result => {
+        if (active) i({ name: result === "success" ? "success" : "payment-pending", course });
+      }).catch(() => { if (active) i({ name: "payment-pending", course }); });
+      return () => { active = false; };
+      // Resume only when the study surface is first mounted.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     let L = t?.course || l?.course || n[0],
-      h = t?.course && !n.some((R) => R.slug === L.slug) ? [L, ...n] : n,
+      h = (t?.course && !n.some((R) => R.slug === L.slug) ? [L, ...n] : n)
+        .concat(s.filter(R => a.includes(R.slug) && R.slug !== t?.course?.slug && !n.some(C => C.slug === R.slug))),
       p = h.filter((R) => a.includes(R.slug)),
       x = Ls(p.reduce((sum, course) => sum + course.price, 0));
     function v() {
       i(t?.fromAccount ? { name: "account" } : null);
     }
     function b() {
-      d || i(null);
+      d || t?.name === "payment-processing" || i(null);
     }
     async function T() {
       if (!p.length || d || !t) return;
@@ -28507,8 +28524,21 @@ Error generating stack: ` +
       i(null);
       m(!0);
       try {
-        if (await e.checkout(p.map(R => R.slug))) i({ ...t, name: "success" });
+        const result = await e.checkout(p.map(R => R.slug), () => i({ ...t, name: "payment-processing" }));
+        if (result === "success") i({ ...t, name: "success" });
+        else if (result === "pending") i({ ...t, name: "payment-pending" });
+        else if (result === "failed") i({ ...t, name: "payment-error" });
       } finally { m(!1); }
+    }
+    async function retryPayment() {
+      if (d || !t) return;
+      m(!0);
+      i({ ...t, name: "payment-processing" });
+      try {
+        const result = await e.resumePayment();
+        i({ ...t, name: result === "success" ? "success" : "payment-pending" });
+      } catch { i({ ...t, name: "payment-pending" }); }
+      finally { m(!1); }
     }
     let C = (R) =>
         (0, M.jsx)("button", {
@@ -28696,6 +28726,33 @@ Error generating stack: ` +
             onClick: T,
             children: ["Pay with Paystack \xB7 ", x],
           })));
+        break;
+      case "payment-processing":
+        I = "Processing payment";
+        A = (0, M.jsxs)("div", {
+          className: "access-success payment-status", role: "status", "aria-busy": true,
+          children: [
+            (0, M.jsx)("span", { className: "payment-spinner", "aria-hidden": true }),
+            (0, M.jsx)("p", { children: "We’re confirming your payment and unlocking your courses." }),
+            (0, M.jsx)("small", { children: "Please keep this page open for a moment." }),
+          ],
+        });
+        break;
+      case "payment-pending":
+        I = "Payment still processing";
+        A = (0, M.jsxs)("div", {
+          className: "access-success payment-status", role: "status",
+          children: [
+            (0, M.jsx)("p", { children: "We couldn’t confirm your course access yet." }),
+            (0, M.jsx)("small", { children: "If you’ve paid, don’t pay again. Check your status in a moment." }),
+          ],
+        });
+        N = (0, M.jsx)(ke, { variant: "ink", onClick: retryPayment, children: "Check payment status" });
+        break;
+      case "payment-error":
+        I = "Couldn’t open Paystack";
+        A = (0, M.jsx)("p", { className: "form-caption", children: "Please return to checkout and try again." });
+        N = (0, M.jsx)(ke, { variant: "ink", onClick: () => i({ ...t, name: "checkout" }), children: "Back to checkout" });
         break;
       case "success": {
         let R =
@@ -29072,10 +29129,12 @@ Error generating stack: ` +
   }
   function QE(e) {
     let { user: t, update: a, navigate: o, catalogue: r, where: s } = e,
-      [n, i] = (0, xr.useState)(() => e.initialCourse
+      [n, i] = (0, xr.useState)(() => e.initialPayment
+        ? { name: "payment-processing", course: sd(r, e.initialPayment.courseIds[0]) }
+        : e.initialCourse
         ? { name: "questions", course: sd(r, e.initialCourse) }
         : e.initialPanel === "saved" ? { name: "saved" } : null),
-      [l, u] = (0, xr.useState)([]),
+      [l, u] = (0, xr.useState)(() => e.initialPayment?.courseIds || []),
       [f, c] = (0, xr.useState)(""),
       d = (0, xr.useRef)(0),
       m = St(),
