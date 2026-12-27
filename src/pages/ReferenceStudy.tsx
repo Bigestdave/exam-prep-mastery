@@ -87,7 +87,7 @@ function SemesterLoadingScreen({ dark }: { dark: boolean }) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: reduceMotion ? 0 : 0.48, delay: reduceMotion ? 0 : 0.06, ease: [0.22, 1, 0.36, 1] }}
       >
-        <img className="semester-loading-image" src="/mascot-study-loader.jpg" alt="LCU Prep scholar reading a book" />
+        <img className="semester-loading-image" src="/mascot-study-loader.webp" alt="LCU Prep scholar reading a book" />
       </motion.div>
       <motion.p
         className="semester-loading-label"
