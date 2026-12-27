@@ -107,7 +107,7 @@ export function ContentQueueTab() {
   return (
     <div className="space-y-4">
       {/* Summary Stats */}
-      <div className="grid gap-3 grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card>
           <CardContent className="pt-4 pb-4 text-center">
             <p className="text-2xl font-bold text-foreground">{items.length}</p>

@@ -263,7 +263,7 @@ function SalesTab() {
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -468,9 +468,9 @@ function SemesterTab() {
           ) : (
             <p className="text-muted-foreground">No active semester</p>
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <Input placeholder="e.g. 2025/2026 First Semester" value={newSemesterName} onChange={e => setNewSemesterName(e.target.value)} />
-            <Button onClick={handleCreateSemester} disabled={creating || !newSemesterName.trim()}>
+            <Button className="w-full sm:w-auto" onClick={handleCreateSemester} disabled={creating || !newSemesterName.trim()}>
               {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <><RefreshCw className="w-4 h-4 mr-1" /> New Semester</>}
             </Button>
           </div>
@@ -704,21 +704,21 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}><ArrowLeft className="w-5 h-5" /></Button>
-            <h1 className="text-xl font-bold">Admin Dashboard</h1>
+        <div className="container mx-auto flex items-center justify-between gap-3 px-3 py-3 sm:px-4 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate("/dashboard")} aria-label="Back to dashboard"><ArrowLeft className="w-5 h-5" /></Button>
+            <h1 className="truncate text-lg font-bold sm:text-xl">Admin Dashboard</h1>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button><Plus className="w-4 h-4 mr-2" />Add Course</Button>
+              <Button className="shrink-0 px-3 sm:px-4"><Plus className="mr-1.5 h-4 w-4 sm:mr-2" />Add Course</Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[90vh] sm:p-6">
               <DialogHeader>
                 <DialogTitle>{editingCourse ? "Edit Course" : "Add New Course"}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 mt-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                   <div className="space-y-2">
                     <Label>Course Code *</Label>
                     <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. IRM 102" />
@@ -728,7 +728,7 @@ export default function AdminDashboard() {
                     <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Library Routines" />
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
                   <div className="space-y-2">
                     <Label>Faculty *</Label>
                     <Select value={faculty} onValueChange={setFaculty}>
@@ -760,7 +760,7 @@ export default function AdminDashboard() {
                     <Label>Questions</Label>
                     <Button type="button" variant="outline" size="sm" onClick={addQuestion}><Plus className="w-3 h-3 mr-1" />Add Question</Button>
                   </div>
-                  <div className="space-y-4 max-h-60 overflow-y-auto">
+                  <div className="max-h-[38vh] space-y-4 overflow-y-auto pr-1 sm:max-h-60">
                     {questions.map((q, i) => (
                       <Card key={i} className="p-3">
                         <div className="space-y-2">
@@ -784,18 +784,18 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-3 py-5 sm:px-4 sm:py-8">
         <Tabs defaultValue="courses">
-          <TabsList className="mb-6 flex-wrap">
-            <TabsTrigger value="courses" className="gap-2"><BookOpen className="w-4 h-4" />Courses</TabsTrigger>
-            <TabsTrigger value="queue" className="gap-2"><ClipboardList className="w-4 h-4" />Content Queue</TabsTrigger>
-            <TabsTrigger value="review" className="gap-2"><Eye className="w-4 h-4" />Review</TabsTrigger>
-            <TabsTrigger value="sales" className="gap-2"><DollarSign className="w-4 h-4" />Sales</TabsTrigger>
-            <TabsTrigger value="semester" className="gap-2"><Target className="w-4 h-4" />Departments</TabsTrigger>
-            <TabsTrigger value="uploads" className="gap-2"><Upload className="w-4 h-4" />Uploads</TabsTrigger>
-            <TabsTrigger value="ambassadors" className="gap-2"><Crown className="w-4 h-4" />Ambassadors</TabsTrigger>
-            <TabsTrigger value="applications" className="gap-2"><Mail className="w-4 h-4" />Applications</TabsTrigger>
-            <TabsTrigger value="survey" className="gap-2"><ClipboardList className="w-4 h-4" />Survey</TabsTrigger>
+          <TabsList aria-label="Admin sections" className="mb-5 flex h-auto w-full flex-wrap justify-start gap-1 sm:mb-6 sm:w-auto">
+            <TabsTrigger value="courses" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><BookOpen className="h-4 w-4" />Courses</TabsTrigger>
+            <TabsTrigger value="queue" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><ClipboardList className="h-4 w-4" />Content Queue</TabsTrigger>
+            <TabsTrigger value="review" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><Eye className="h-4 w-4" />Review</TabsTrigger>
+            <TabsTrigger value="sales" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><DollarSign className="h-4 w-4" />Sales</TabsTrigger>
+            <TabsTrigger value="semester" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><Target className="h-4 w-4" />Departments</TabsTrigger>
+            <TabsTrigger value="uploads" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><Upload className="h-4 w-4" />Uploads</TabsTrigger>
+            <TabsTrigger value="ambassadors" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><Crown className="h-4 w-4" />Ambassadors</TabsTrigger>
+            <TabsTrigger value="applications" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><Mail className="h-4 w-4" />Applications</TabsTrigger>
+            <TabsTrigger value="survey" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><ClipboardList className="h-4 w-4" />Survey</TabsTrigger>
           </TabsList>
 
           <TabsContent value="courses">
@@ -861,6 +861,7 @@ export default function AdminDashboard() {
           </TabsContent>
 
           <TabsContent value="sales">
+            <SalesTab />
           </TabsContent>
 
           <TabsContent value="semester">
