@@ -29040,7 +29040,7 @@ Error generating stack: ` +
                           " ",
                           (0, _.jsx)("span", { children: "\xB7" }),
                           " Question ",
-                          f.number,
+                          f.label,
                           " of ", f.course.questions.length,
                           f.course.questions[f.number - 1]?.parts?.length > 1
                             ? ` · ${f.course.questions[f.number - 1].parts.length} parts`

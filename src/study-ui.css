@@ -124,7 +124,7 @@
 .lcu-reference .resume .where-stopped .scholar { width: 64px; max-width: 64px; height: auto; flex: none; margin: 0; }
 .lcu-reference .resume-heading { display: block; margin: 14px 0 17px; }
 .lcu-reference .resume-heading h1 {
-  width: 100%; max-width: none; max-height: 3.42em;
+  width: 100%; max-width: none; min-height: 3.42em; max-height: 3.42em;
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
   line-height: 1.14; text-wrap: balance;
 }
