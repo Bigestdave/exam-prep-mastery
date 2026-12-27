@@ -138,7 +138,8 @@ export default function ReferenceStudy() {
     if (position < 0) return undefined;
     const question = course!.questions[position];
     if (decoded.part && !question.parts?.[decoded.part]) return undefined;
-    return mark.courseId + "/" + (position + 1) + (question.parts?.[decoded.part]?.label || "");
+    const sharedAnswer = question.parts?.some(part => part.answerShared);
+    return mark.courseId + "/" + (position + 1) + (sharedAnswer ? "" : question.parts?.[decoded.part]?.label || "");
   }, [catalogue]);
   const markFor = useCallback((ref: string): StudyMark | undefined => {
     const [id, label] = ref.split("/");
@@ -180,10 +181,24 @@ export default function ReferenceStudy() {
   }, [navigate]);
   const update = useCallback((patch: { saved?: string[]; settings?: Settings; name?: string; dept?: string; level?: string; reviseAt?: string }) => {
     if (patch.saved) {
-      const previous = progress.saved.map(refFor).filter((x): x is string => !!x);
-      const changed = [...new Set([...previous, ...patch.saved])].find(ref => previous.includes(ref) !== patch.saved!.includes(ref));
-      const mark = changed && markFor(changed);
-      if (mark) progress.toggle(mark);
+      const previous = [...new Set(progress.saved.map(refFor).filter((x): x is string => !!x))];
+      const next = new Set(patch.saved);
+      const changed = [...new Set([...previous, ...patch.saved])]
+        .filter(ref => previous.includes(ref) !== next.has(ref));
+      changed.forEach(ref => {
+        const mark = markFor(ref);
+        if (!mark) return;
+        const decoded = decodeStudyIndex(mark.index);
+        const question = catalogue.find(course => course.slug === mark.courseId)?.questions
+          .find(item => item.index === decoded.index);
+        if (question?.parts?.some(part => part.answerShared)) {
+          const savedParts = progress.saved.filter(item => item.courseId === mark.courseId &&
+            decodeStudyIndex(item.index).index === decoded.index);
+          if (next.has(ref)) {
+            if (!savedParts.length) progress.toggle(mark);
+          } else savedParts.forEach(item => progress.toggle(item));
+        } else progress.toggle(mark);
+      });
       setReviseAt(undefined);
     }
     if (patch.settings) {
@@ -202,7 +217,7 @@ export default function ReferenceStudy() {
         else window.location.assign("/dashboard");
       });
     }
-  }, [progress, refFor, markFor, user, profile, toast]);
+  }, [progress, refFor, markFor, catalogue, user, profile, toast]);
   const initializePayment = usePaystackPayment({ publicKey: PAYSTACK_PUBLIC_KEY });
   const verifyCheckout = useCallback(async (payment: PendingPayment): Promise<PaymentResult> => {
     if (!user || !payment.reference || !payment.courseIds.length) return "pending";
@@ -272,7 +287,7 @@ export default function ReferenceStudy() {
   const userData = {
     name: profile?.full_name?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "Student",
     email: user?.email || "", dept: profile?.faculty || "", level: profile?.level || "",
-    unlocked: purchases, saved, last: last && visible.some(c => last.startsWith(c.slug + "/")) ? last : undefined,
+    unlocked: purchases, saved: [...new Set(saved)], last: last && visible.some(c => last.startsWith(c.slug + "/")) ? last : undefined,
     read: [...new Set([...history, ...(last ? [last] : [])])], settings, reviseAt,
   };
   const props = {
