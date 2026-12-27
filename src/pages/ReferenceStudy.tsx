@@ -8,7 +8,6 @@ import { useStudyProgress, type StudyMark } from "@/hooks/useStudyProgress";
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LoaderGooeyBlobs } from "@/components/ui/loaders-gooey-blobs";
-import { ReferenceScholar } from "@/components/ReferenceArtwork";
 import { supabase } from "@/integrations/supabase/client";
 import { allDepartments } from "@/data/departments";
 import { levels } from "@/data/courses";
@@ -88,7 +87,7 @@ function SemesterLoadingScreen({ dark }: { dark: boolean }) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: reduceMotion ? 0 : 0.48, delay: reduceMotion ? 0 : 0.06, ease: [0.22, 1, 0.36, 1] }}
       >
-        <ReferenceScholar pose="book" className="semester-loading-scholar" />
+        <img className="semester-loading-image" src="/mascot-study-loader.jpg" alt="LCU Prep scholar reading a book" />
       </motion.div>
       <motion.p
         className="semester-loading-label"
@@ -99,7 +98,7 @@ function SemesterLoadingScreen({ dark }: { dark: boolean }) {
       <LoaderGooeyBlobs
         className="semester-loading-dots"
         size={13}
-        color="var(--blue)"
+        color="var(--ink)"
         duration={1.45}
         aria-hidden="true"
       />
