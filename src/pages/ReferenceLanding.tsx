@@ -23,7 +23,10 @@ export default function ReferenceLanding() {
   const navigate = useNavigate();
   const [previews, setPreviews] = useState<Preview[]>([]);
   const previewCourses = useMemo(
-    () => [...courses].sort((a, b) => Number(b.faculty === "IRM") - Number(a.faculty === "IRM")).slice(0, 3),
+    () => [...courses].sort((a, b) => {
+      const preferred = (course: typeof a) => Number(/^IRM\s/i.test(course.code) && course.level === "100L");
+      return preferred(b) - preferred(a);
+    }).slice(0, 3),
     [courses]
   );
 

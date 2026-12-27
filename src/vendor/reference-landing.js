@@ -26350,6 +26350,12 @@ Error generating stack: ` +
       b = St(),
       T = o ? sd(e, o.split("/")[0]) : null,
       C = rd(e, "IRM", "100L");
+    // The live catalogue uses full department names. Prefer the same course
+    // codes as the sample, then use the available live courses.
+    if (!C.length) {
+      C = e.filter(course => /^IRM\s/i.test(course.code) && course.level === "100L");
+      if (!C.length) C = e.slice(0, 3);
+    }
     T && !C.some((E) => E.slug === T.slug)
       ? C.unshift(T)
       : T && C.sort((E, V) => +(V.slug === T.slug) - +(E.slug === T.slug));
