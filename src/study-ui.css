@@ -117,6 +117,19 @@
 .lcu-reference .quiz-review-list p { display: flex; align-items: center; gap: 6px; }
 .lcu-reference .revision-done .scholar { width: 110px; margin-bottom: 16px; }
 .lcu-reference .request-study { max-width: 520px; }
+.lcu-reference .resume .where-stopped {
+  min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.lcu-reference .resume-label { display: inline-flex; align-items: center; gap: 9px; }
+.lcu-reference .resume .where-stopped .scholar { width: 64px; max-width: 64px; height: auto; flex: none; margin: 0; }
+.lcu-reference .resume-heading { display: block; margin: 14px 0 17px; }
+.lcu-reference .resume-heading h1 {
+  width: 100%; max-width: none; min-height: 3.42em; max-height: 3.42em;
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+  line-height: 1.14; text-wrap: balance;
+}
+.lcu-reference .resume-heading h1 a { display: block; color: inherit; text-decoration: none; }
+.lcu-reference .resume-heading h1 a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .lcu-reference .selected-pill { position: absolute; inset: 0; border-radius: inherit; background: var(--surface); box-shadow: 0 1px 3px #17181a12; z-index: -1; }
 @media (max-width: 700px) {
   .lcu-reference .study-tools { gap: 4px; }
