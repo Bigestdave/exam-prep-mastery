@@ -27710,17 +27710,15 @@ Error generating stack: ` +
   }
   function Jv({ kit: e, id: t }) {
     let a = e.user.saved.includes(t);
-    const [pulse, setPulse] = (0, Bo.useState)(0);
     return (0, z.jsx)("button", {
       type: "button",
       "aria-label": a ? "Remove saved question" : "Save question",
       "aria-pressed": a,
       className: `icon-btn bookmark-btn${a ? " marked" : ""}`,
-      onClick: () => { setPulse(p => p + 1); e.toggleSave(t); },
-      children: [(0, z.jsx)(
+      onClick: () => e.toggleSave(t),
+      children: (0, z.jsx)(
         ge.span,
         {
-          key: "bookmark-icon",
           initial: { scale: 0.78, y: -2 },
           animate: { scale: 1, y: 0 },
           transition: { ...zt, damping: 22 },
@@ -27730,10 +27728,7 @@ Error generating stack: ` +
           }),
         },
         String(a),
-      ), pulse > 0 && (0, z.jsx)("span", {
-        className: "bookmark-pulse", "aria-hidden": true,
-        onAnimationEnd: () => setPulse(0),
-      }, pulse)],
+      ),
     });
   }
   function jE({ kit: e, id: t }) {
