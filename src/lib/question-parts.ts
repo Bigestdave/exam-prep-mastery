@@ -51,7 +51,7 @@ function orderedMarkers(text: string): Marker[] {
 }
 
 export function parseQuestionParts(question: string, answer = ""): {
-  prompt: string; answer: string; marks: number; parts?: QuestionPart[];
+  prompt: string; answer: string; marks: number; stem?: string; parts?: QuestionPart[];
 } {
   const text = cleanText(question);
   const found = orderedMarkers(text);
@@ -64,7 +64,8 @@ export function parseQuestionParts(question: string, answer = ""): {
   const stem = plain(text.slice(0, found[0].start))
     .replace(/^question\s*$/i, "")
     .replace(/^\d+[.)]?\s*$/, "")
-    .trim();
+    .trim()
+    .replace(/[:;]\s*$/, "");
   const answerText = cleanText(answer);
   const answerMarkers = orderedMarkers(answerText);
   const splitAnswers = answerMarkers.length === found.length &&
@@ -89,10 +90,11 @@ export function parseQuestionParts(question: string, answer = ""): {
       prompt: plain(text),
       answer: answerText,
       marks: parts.reduce((total, part) => total + part.marks, 0),
+      stem,
       parts,
     };
   }
-  return { prompt: parts[0].prompt, answer: parts[0].answer, marks: parts[0].marks, parts };
+  return { prompt: parts[0].prompt, answer: parts[0].answer, marks: parts[0].marks, stem, parts };
 }
 
 // Existing progress stores integer question indexes. Reserve a separate range
