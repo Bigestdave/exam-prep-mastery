@@ -31,7 +31,7 @@ function savePendingPayment(userId: string, payment: PendingPayment | null) {
     else sessionStorage.removeItem(paymentKey(userId));
   } catch { /* Payment verification can continue without browser storage. */ }
 }
-const defaults: Settings = { theme: "System", font: "Serif", size: 19, spacing: "Regular" };
+const defaults: Settings = { theme: "Light", font: "Serif", size: 19, spacing: "Regular" };
 const settingsKey = "lcu-reference-settings";
 function readSettings(): Settings {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(settingsKey) || "{}") }; }

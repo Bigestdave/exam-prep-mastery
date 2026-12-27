@@ -26963,7 +26963,7 @@ Error generating stack: ` +
       unlocked: [],
       read: [],
       settings: {
-        theme: "System",
+        theme: "Light",
         font: "Serif",
         size: 19,
         spacing: "Regular",
