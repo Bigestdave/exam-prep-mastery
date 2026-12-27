@@ -7,6 +7,7 @@ import { useCourses } from "@/hooks/useCourses";
 import { useStudyProgress, type StudyMark } from "@/hooks/useStudyProgress";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ReferenceScholar } from "@/components/ReferenceArtwork";
 import { supabase } from "@/integrations/supabase/client";
 import { allDepartments } from "@/data/departments";
 import { levels } from "@/data/courses";
@@ -65,8 +66,7 @@ function LoadingBlock({ className }: { className: string }) {
 function SemesterLoadingSkeleton({ dark }: { dark: boolean }) {
   return <div className="lcu-reference">
     <div className="lcu" data-theme={dark ? "dark" : "light"}>
-      <div className="study-app" role="status" aria-busy="true" aria-label="Loading your semester">
-        <span className="sr-only">Loading your semester…</span>
+      <div className="study-app" aria-busy="true">
         <header className="study-header">
           <div className="flex items-center gap-3">
             <LoadingBlock className="h-9 w-9 rounded-full" />
@@ -78,12 +78,12 @@ function SemesterLoadingSkeleton({ dark }: { dark: boolean }) {
           </div>
         </header>
         <main className="semester-layout">
-          <section className="focus-sheet space-y-5" aria-hidden="true">
-            <div className="flex items-center justify-between gap-4">
-              <LoadingBlock className="h-5 w-36" />
-              <LoadingBlock className="h-20 w-20 shrink-0 rounded-2xl sm:h-28 sm:w-28" />
+          <section className="focus-sheet space-y-5">
+            <div className="study-loading-message" role="status" aria-live="polite">
+              <span aria-hidden="true"><ReferenceScholar pose="book" className="study-loading-mascot" /></span>
+              <p>Getting your study space ready…</p>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-3" aria-hidden="true">
               <LoadingBlock className="h-8 w-full" />
               <LoadingBlock className="h-8 w-4/5" />
               <LoadingBlock className="h-4 w-36" />
