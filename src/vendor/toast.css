@@ -1,0 +1,54 @@
+/* Toast notification: UI + motion. Drop in as-is, then call toast() from toast.js. */
+:root {
+  --toast-bg: rgba(28, 26, 24, .88);
+  --toast-fg: #fff;
+  --toast-ok: #7fe0a5;                                    /* check mark colour */
+  --toast-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  --spring: cubic-bezier(.2, 1.15, .3, 1);                /* slight overshoot, then settles */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* The container centres the toast with flexbox. Never centre with transform:
+   the animation owns transform, and that is what makes a toast slide in off-centre. */
+.toasts {
+  position: fixed; z-index: 60; left: 0; right: 0; bottom: var(--toast-bottom);
+  display: flex; justify-content: center; padding: 0 12px;
+  pointer-events: none; transition: bottom .45s var(--ease-out);
+}
+
+.toast {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  min-height: 44px; max-width: 100%; padding: 0 6px 0 14px; border-radius: 22px;
+  color: var(--toast-fg); background: var(--toast-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .12), 0 14px 32px -10px rgba(19, 18, 17, .45), 0 2px 6px rgba(19, 18, 17, .16);
+  font: 500 13px/20px var(--study-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  pointer-events: auto; touch-action: none; transform-origin: 50% 100%; will-change: transform, opacity;
+  animation: toast-in .6s var(--spring) backwards;        /* backwards: no fill after, so drag can set transform */
+}
+.toast > span { padding: 12px 0; line-height: 20px; }
+.toast > span:last-child { margin-right: 12px; }          /* text-only toasts need right padding; with a button there is none */
+
+.toast .ck { flex: none; width: 18px; height: 18px; color: var(--toast-ok); }
+.toast.is-destructive .ck { color: #ff9c9c; }
+.toast .ck path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: toast-ck .4s .25s var(--ease-out) forwards; }
+
+.toast button {
+  height: 32px; padding: 0 12px; border: 0; border-radius: 16px; cursor: pointer;
+  color: inherit; font: inherit; font-weight: 500; background: rgba(255, 255, 255, .14);
+  transition: background .2s, transform .3s var(--spring);
+}
+.toast button:hover { background: rgba(255, 255, 255, .24); }
+.toast button:active { transform: scale(.94); }
+.toast button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Exit: taken out of flow so the next toast can enter in the same spot without a jump */
+.toast.out { position: absolute; bottom: 0; pointer-events: none; animation: toast-out .26s cubic-bezier(.4, 0, 1, 1) forwards; }
+
+@keyframes toast-in  { from { opacity: 0; transform: translateY(28px) scale(.9); filter: blur(8px); } 55% { filter: blur(0); } }
+@keyframes toast-out { to   { opacity: 0; transform: translateY(12px) scale(.96); filter: blur(4px); } }
+@keyframes toast-ck  { to   { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast * { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}

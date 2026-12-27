@@ -29157,26 +29157,16 @@ Error generating stack: ` +
         ? { name: "questions", course: sd(r, e.initialCourse) }
         : e.initialPanel === "saved" ? { name: "saved" } : null),
       [l, u] = (0, xr.useState)(() => e.initialPayment?.courseIds || []),
-      [f, c] = (0, xr.useState)(""),
-      d = (0, xr.useRef)(0),
       m = St(),
       y = rd(r, t.dept, t.level),
       g = s.startsWith("read/") ? Mt(r, s.slice(5)) : void 0,
       L = g ? "reader" : s === "revision" ? "revision" : "semester";
     (0, xr.useEffect)(() => {
       let C = () => i(null);
-      return (
-        window.addEventListener("popstate", C),
-        () => {
-          (window.removeEventListener("popstate", C),
-            window.clearTimeout(d.current));
-        }
-      );
+      return (window.addEventListener("popstate", C), () => window.removeEventListener("popstate", C));
     }, []);
     function h(C) {
-      (window.clearTimeout(d.current),
-        c(C),
-        (d.current = window.setTimeout(() => c(""), 1700)));
+      window.toast(C);
     }
     function p(C, I = !1) {
       (i(null), o(C, I));
@@ -29238,23 +29228,6 @@ Error generating stack: ` +
           ),
         }),
         (0, _.jsx)(YE, { kit: T, panel: n, selection: l, select: u }),
-        (0, _.jsx)(Qt, {
-          children:
-            f &&
-            (0, _.jsx)(
-              ge.div,
-              {
-                role: "status",
-                className: "study-toast",
-                initial: { opacity: 0, y: 7, scale: 0.97 },
-                animate: { opacity: 1, y: 0, scale: 1 },
-                exit: { opacity: 0, y: 4, transition: Jt },
-                transition: zt,
-                children: f,
-              },
-              f,
-            ),
-        }),
       ],
     });
   }
