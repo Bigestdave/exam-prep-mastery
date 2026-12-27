@@ -1,7 +1,7 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -17,7 +17,16 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 const Landing = lazy(() => import("./pages/ReferenceLanding"));
+const PaymentSuccessPreview = lazy(() => import("./pages/PaymentSuccessPreview"));
 const landing = <Suspense fallback={<div className="student-page" />}><Landing /></Suspense>;
+
+function ScrollToTop() {
+  const location = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [location.key]);
+  return null;
+}
 
 const workspace = (page: React.ReactNode) => <div className="app-workspace">{page}</div>;
 
@@ -34,6 +43,7 @@ const AppContent = () => {
     <>
       <OfflineBanner />
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
           <Route path="/" element={landing} />
           <Route path="/index" element={landing} />
@@ -44,6 +54,7 @@ const AppContent = () => {
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/admin" element={workspace(<AdminDashboard />)} />
           <Route path="/dashboard" element={<ReferenceStudy />} />
+          {import.meta.env.DEV && <Route path="/__preview/payment-success" element={<Suspense fallback={null}><PaymentSuccessPreview /></Suspense>} />}
           <Route path="/course/:id" element={<LegacyCourse />} />
           <Route path="/course/:id/answer/:questionId" element={<LegacyCourse reader />} />
           <Route path="/course/:id/quiz" element={<Navigate to="/dashboard" replace />} />

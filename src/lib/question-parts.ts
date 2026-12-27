@@ -84,6 +84,14 @@ export function parseQuestionParts(question: string, answer = ""): {
       ...(!splitAnswers && answer ? { answerShared: true } : {}),
     };
   });
+  if (!splitAnswers && answerText) {
+    return {
+      prompt: plain(text),
+      answer: answerText,
+      marks: parts.reduce((total, part) => total + part.marks, 0),
+      parts,
+    };
+  }
   return { prompt: parts[0].prompt, answer: parts[0].answer, marks: parts[0].marks, parts };
 }
 

@@ -25274,6 +25274,7 @@ Error generating stack: ` +
   }
   function sd(catalogue, slug) { return catalogue.find(c => c.slug === slug); }
   function questionParts(question) {
+    if (question?.parts?.some(part => part.answerShared)) return undefined;
     return question?.parts || (question?.second
       ? [{ ...question, label: "a" }, { ...question.second, label: "b" }]
       : undefined);
@@ -25293,7 +25294,7 @@ Error generating stack: ` +
     const question = course?.questions[number - 1];
     if (!question) return;
     const parts = questionParts(question);
-    const index = match[2] ? parts?.findIndex(p => p.label === match[2].toLowerCase()) : 0;
+    const index = match[2] && parts ? parts.findIndex(p => p.label === match[2].toLowerCase()) : 0;
     if (index === undefined || index < 0) return;
     const canonical = Tt(course, number, index);
     const next = parts && index + 1 < parts.length ? Tt(course, number, index + 1)
@@ -27761,10 +27762,7 @@ Error generating stack: ` +
               animate: { opacity: 1, y: 0 },
               exit: { opacity: 0, transition: { duration: 0.09 } },
               transition: { ...vt, opacity: Jt },
-              children: [
-                e.answerShared && (0, z.jsx)("p", { className: "form-caption", children: "Full answer for all parts" }),
-                (0, z.jsx)(vh, { text: e.answer }),
-              ],
+              children: (0, z.jsx)(vh, { text: e.answer }),
             },
             "answer",
           )
