@@ -6,6 +6,7 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { useCourses } from "@/hooks/useCourses";
 import { useStudyProgress, type StudyMark } from "@/hooks/useStudyProgress";
 import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { allDepartments } from "@/data/departments";
 import { levels } from "@/data/courses";
@@ -55,6 +56,64 @@ function StudySurface({ props }: { props: object }) {
   }, []);
   useEffect(() => { instance.current?.update(props); }, [props]);
   return <div className="lcu-reference"><div ref={host} /></div>;
+}
+
+function LoadingBlock({ className }: { className: string }) {
+  return <Skeleton className={className} style={{ backgroundColor: "var(--rule)" }} />;
+}
+
+function SemesterLoadingSkeleton({ dark }: { dark: boolean }) {
+  return <div className="lcu-reference">
+    <div className="lcu" data-theme={dark ? "dark" : "light"}>
+      <div className="study-app" role="status" aria-busy="true" aria-label="Loading your semester">
+        <span className="sr-only">Loading your semester…</span>
+        <header className="study-header">
+          <div className="flex items-center gap-3">
+            <LoadingBlock className="h-9 w-9 rounded-full" />
+            <LoadingBlock className="h-6 w-28" />
+          </div>
+          <div className="study-tools">
+            <LoadingBlock className="h-9 w-9 rounded-full" />
+            <LoadingBlock className="h-9 w-9 rounded-full" />
+          </div>
+        </header>
+        <main className="semester-layout">
+          <section className="focus-sheet space-y-5" aria-hidden="true">
+            <div className="flex items-center justify-between gap-4">
+              <LoadingBlock className="h-5 w-36" />
+              <LoadingBlock className="h-20 w-20 shrink-0 rounded-2xl sm:h-28 sm:w-28" />
+            </div>
+            <div className="space-y-3">
+              <LoadingBlock className="h-8 w-full" />
+              <LoadingBlock className="h-8 w-4/5" />
+              <LoadingBlock className="h-4 w-36" />
+            </div>
+            <LoadingBlock className="h-[52px] w-full rounded-xl" />
+          </section>
+          <section className="library" aria-hidden="true">
+            <div className="saved-shelf mb-5">
+              <LoadingBlock className="h-10 w-44" />
+              <LoadingBlock className="h-5 w-16" />
+            </div>
+            <div className="library-top mb-3">
+              <LoadingBlock className="h-7 w-40" />
+              <LoadingBlock className="h-5 w-24" />
+            </div>
+            <div className="library-list">
+              {[0, 1, 2].map(index => <div className="course-row" key={index}>
+                <LoadingBlock className="h-[72px] w-[52px] shrink-0 rounded-md" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <LoadingBlock className="h-4 w-32" />
+                  <LoadingBlock className="h-5 w-4/5" />
+                </div>
+                <LoadingBlock className="h-4 w-4 shrink-0 rounded-full" />
+              </div>)}
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>;
 }
 
 export default function ReferenceStudy() {
@@ -303,7 +362,7 @@ export default function ReferenceStudy() {
     shareLink: (course: Course) => window.location.origin + "/dashboard?read=" + encodeURIComponent(course.slug + "/1"),
   };
   if (isLoading || coursesLoading || !user || !profile || (ids && loadedKey !== loadKey && !rows.length))
-    return <div className="lcu-reference"><div className="lcu" data-theme="light"><main className="study-single">Loading your semester…</main></div></div>;
+    return <SemesterLoadingSkeleton dark={props.dark} />;
   if (failure) return <div className="lcu-reference"><div className="lcu" data-theme="light"><main className="study-single">
     <h1>Course data unavailable</h1><p className="form-caption">{failure}</p>
     <button className="btn btn-ink" onClick={() => setRetry(retry + 1)}>Try again</button>
