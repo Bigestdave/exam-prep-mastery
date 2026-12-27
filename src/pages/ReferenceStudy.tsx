@@ -183,7 +183,7 @@ export default function ReferenceStudy() {
       return course ? [course] : [];
     });
     if (selected.length !== courseIds.length) return Promise.resolve(false);
-    return new Promise(resolve => {
+    return new Promise<boolean>(resolve => {
       initializePayment({
         config: {
           email: user.email, amount: selected.reduce((sum, c) => sum + c.price, 0) * 100,
@@ -218,6 +218,9 @@ export default function ReferenceStudy() {
           }
         },
       });
+    }).catch(() => {
+      toast({ title: "Couldn’t open Paystack", description: "Please try again.", variant: "destructive" });
+      return false;
     });
   }, [user, catalogue, initializePayment, addPurchases, toast]);
   const saved = progress.saved.map(refFor).filter((x): x is string => !!x);

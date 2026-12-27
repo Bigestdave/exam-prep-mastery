@@ -121,3 +121,8 @@
   .lcu-reference .reader-share { display: none; }
   .lcu-reference .course-study-intro { gap: 12px; }
 }
+
+/* Reference headings inherit the reference theme, including in native sheets. */
+.lcu-reference .lcu[data-theme="dark"] :is(.study-app, .dialog-layer) :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--ink);
+}

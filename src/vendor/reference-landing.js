@@ -28501,6 +28501,10 @@ Error generating stack: ` +
     }
     async function T() {
       if (!p.length || d || !t) return;
+      // Native modal dialogs occupy the browser's top layer. Release the
+      // checkout sheet before Paystack mounts its own payment interface.
+      document.querySelector("dialog.dialog-layer[open]")?.close();
+      i(null);
       m(!0);
       try {
         if (await e.checkout(p.map(R => R.slug))) i({ ...t, name: "success" });
