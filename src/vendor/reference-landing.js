@@ -1,3 +1,5 @@
+import unlockedMascot from "../assets/mascot-unlocked.webp";
+
 let ReferenceScholar, ReferenceBook, ReferenceBrand, mountReferenceStudy;
 const referenceLanding = (() => {
   var sB = Object.create;
@@ -25271,19 +25273,33 @@ Error generating stack: ` +
     return catalogue.filter(c => c.dept === dept && c.level === level);
   }
   function sd(catalogue, slug) { return catalogue.find(c => c.slug === slug); }
-  function Tt(course, number = 1, second = false) {
-    const suffix = course.questions[number - 1]?.second ? (second ? "b" : "a") : "";
-    return `${course.slug}/${number}${suffix}`;
+  function questionParts(question) {
+    return question?.parts || (question?.second
+      ? [{ ...question, label: "a" }, { ...question.second, label: "b" }]
+      : undefined);
+  }
+  function Tt(course, number = 1, part = 0) {
+    const parts = questionParts(course.questions[number - 1]);
+    const index = part === true ? 1 : Number(part) || 0;
+    return `${course.slug}/${number}${parts?.[index]?.label || ""}`;
   }
   function Mt(catalogue, id) {
     if (!id) return;
     const [slug, part] = id.split("/");
+    const match = /^(\d+)([a-z]*)$/i.exec(part || "");
+    if (!match) return;
     const course = sd(catalogue, slug);
-    const number = parseInt(part, 10);
+    const number = Number(match[1]);
     const question = course?.questions[number - 1];
     if (!question) return;
-    return { ...question, course, number, label: part, id, isFree: number === 1,
-      next: number < course.questions.length ? Tt(course, number + 1) : undefined };
+    const parts = questionParts(question);
+    const index = match[2] ? parts?.findIndex(p => p.label === match[2].toLowerCase()) : 0;
+    if (index === undefined || index < 0) return;
+    const canonical = Tt(course, number, index);
+    const next = parts && index + 1 < parts.length ? Tt(course, number, index + 1)
+      : number < course.questions.length ? Tt(course, number + 1) : undefined;
+    return { ...(parts?.[index] || question), course, number, label: canonical.split("/")[1],
+      id: canonical, isFree: number === 1 && index === 0, next };
   }
   var Bo = j(oe());
   var U = j(Pe()),
@@ -26041,9 +26057,12 @@ Error generating stack: ` +
     );
   }
   function _v() {
-    return (0, $.jsx)("span", {
-      className: "checkmark",
-      children: (0, $.jsx)(cs, { size: 16, strokeWidth: 2.5 }),
+    return (0, $.jsx)("img", {
+      className: "unlock-mascot",
+      src: unlockedMascot,
+      alt: "",
+      width: 120,
+      height: 130,
     });
   }
   var ne = j(Pe());
@@ -27691,15 +27710,17 @@ Error generating stack: ` +
   }
   function Jv({ kit: e, id: t }) {
     let a = e.user.saved.includes(t);
+    const [pulse, setPulse] = (0, Bo.useState)(0);
     return (0, z.jsx)("button", {
       type: "button",
       "aria-label": a ? "Remove saved question" : "Save question",
       "aria-pressed": a,
       className: `icon-btn bookmark-btn${a ? " marked" : ""}`,
-      onClick: () => e.toggleSave(t),
-      children: (0, z.jsx)(
+      onClick: () => { setPulse(p => p + 1); e.toggleSave(t); },
+      children: [(0, z.jsx)(
         ge.span,
         {
+          key: "bookmark-icon",
           initial: { scale: 0.78, y: -2 },
           animate: { scale: 1, y: 0 },
           transition: { ...zt, damping: 22 },
@@ -27709,7 +27730,10 @@ Error generating stack: ` +
           }),
         },
         String(a),
-      ),
+      ), pulse > 0 && (0, z.jsx)("span", {
+        className: "bookmark-pulse", "aria-hidden": true,
+        onAnimationEnd: () => setPulse(0),
+      }, pulse)],
     });
   }
   function jE({ kit: e, id: t }) {
@@ -27742,7 +27766,10 @@ Error generating stack: ` +
               animate: { opacity: 1, y: 0 },
               exit: { opacity: 0, transition: { duration: 0.09 } },
               transition: { ...vt, opacity: Jt },
-              children: (0, z.jsx)(vh, { text: e.answer }),
+              children: [
+                e.answerShared && (0, z.jsx)("p", { className: "form-caption", children: "Full answer for all parts" }),
+                (0, z.jsx)(vh, { text: e.answer }),
+              ],
             },
             "answer",
           )
@@ -27860,15 +27887,15 @@ Error generating stack: ` +
                   }),
                 ],
               }),
-              m.second &&
+              questionParts(m)?.length > 1 &&
                 (0, z.jsx)(Ss, {
                   label: "Question part",
-                  options: [Tt(a, t.number), Tt(a, t.number, !0)],
+                  options: questionParts(m).map((_, index) => Tt(a, t.number, index)),
                   value: t.id,
                   onChange: L,
                   render: (h) => {
                     let p = Mt(s, h);
-                    return `${p.label} \xB7 ${p.marks} marks`;
+                    return `${p.label}${p.marks ? ` \xB7 ${p.marks} marks` : ""}`;
                   },
                 }),
               (0, z.jsx)("h1", {

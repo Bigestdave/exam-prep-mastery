@@ -11,6 +11,7 @@ import { allDepartments } from "@/data/departments";
 import { levels } from "@/data/courses";
 import { PAYSTACK_PUBLIC_KEY } from "@/lib/paystack";
 import { confirmPayment, type PaymentResult, type PendingPayment } from "@/lib/payment-status";
+import { decodeStudyIndex, parseQuestionParts, studyIndex } from "@/lib/question-parts";
 import { mountReferenceStudy } from "@/vendor/reference-landing.js";
 
 type Row = { course_id: string; question_index: number; question_text: string; answer_text: string };
@@ -126,20 +127,30 @@ export default function ReferenceStudy() {
     slug: c.id, code: c.code, title: c.title, dept: c.faculty, level: c.level,
     price: c.price, spine,
     questions: rows.filter(r => r.course_id === c.id).sort((a, b) => a.question_index - b.question_index)
-      .map(r => ({ index: r.question_index, prompt: r.question_text, answer: r.answer_text || "", marks: 0 })),
+      .map(r => ({ index: r.question_index, ...parseQuestionParts(r.question_text, r.answer_text || "") })),
   })).filter(c => c.questions.length > 0), [relevant, rows]);
   type Course = typeof catalogue[number];
   const refFor = useCallback((mark?: StudyMark) => {
     if (!mark) return undefined;
     const course = catalogue.find(c => c.slug === mark.courseId);
-    const position = course?.questions.findIndex(q => q.index === mark.index) ?? -1;
-    return position >= 0 ? mark.courseId + "/" + (position + 1) : undefined;
+    const decoded = decodeStudyIndex(mark.index);
+    const position = course?.questions.findIndex(q => q.index === decoded.index) ?? -1;
+    if (position < 0) return undefined;
+    const question = course!.questions[position];
+    if (decoded.part && !question.parts?.[decoded.part]) return undefined;
+    return mark.courseId + "/" + (position + 1) + (question.parts?.[decoded.part]?.label || "");
   }, [catalogue]);
   const markFor = useCallback((ref: string): StudyMark | undefined => {
-    const [id, number] = ref.split("/");
+    const [id, label] = ref.split("/");
+    const match = /^(\d+)([a-z]*)$/i.exec(label || "");
+    if (!match) return undefined;
     const course = catalogue.find(c => c.slug === id);
-    const question = course?.questions[Number(number) - 1];
-    return course && question ? { courseId: id, index: question.index, code: course.code, prompt: question.prompt } : undefined;
+    const question = course?.questions[Number(match[1]) - 1];
+    if (!course || !question) return undefined;
+    const part = match[2] ? question.parts?.findIndex(p => p.label === match[2].toLowerCase()) : 0;
+    if (part === undefined || part < 0) return undefined;
+    return { courseId: id, index: studyIndex(question.index, part), code: course.code,
+      prompt: question.parts?.[part]?.prompt || question.prompt };
   }, [catalogue]);
   const record = useCallback((ref: string) => {
     const mark = markFor(ref);

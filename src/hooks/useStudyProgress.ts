@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { decodeStudyIndex, parseQuestionParts } from "@/lib/question-parts";
 
 export type StudyMark = {
   courseId: string;
@@ -87,16 +88,22 @@ async function hydrate(raw: unknown, cached: StudyState): Promise<StudyState> {
   const codes = new Map((courses || []).map(course => [course.id, course.code]));
   const questions = new Map<string, string>();
   await Promise.all(ids.map(async id => {
-    const indexes = [...new Set(refs.filter(ref => ref.courseId === id).map(ref => ref.index))];
+    const indexes = [...new Set(refs.filter(ref => ref.courseId === id).map(ref => decodeStudyIndex(ref.index).index))];
     const { data: rows } = await supabase.from("course_questions")
       .select("course_id,question_index,question_text").eq("course_id", id).in("question_index", indexes);
     rows?.forEach(row => questions.set(refKey({ courseId: row.course_id, index: row.question_index }), row.question_text));
   }));
-  const mark = (ref: Ref): StudyMark => ({
-    ...ref,
-    code: codes.get(ref.courseId) || cache.get(refKey(ref))?.code || "Course",
-    prompt: questions.get(refKey(ref)) || cache.get(refKey(ref))?.prompt || "Question " + (ref.index + 1),
-  });
+  const mark = (ref: Ref): StudyMark => {
+    const decoded = decodeStudyIndex(ref.index);
+    const text = questions.get(refKey({ courseId: ref.courseId, index: decoded.index }));
+    const parsed = text ? parseQuestionParts(text) : undefined;
+    return {
+      ...ref,
+      code: codes.get(ref.courseId) || cache.get(refKey(ref))?.code || "Course",
+      prompt: parsed?.parts?.[decoded.part]?.prompt || parsed?.prompt ||
+        cache.get(refKey(ref))?.prompt || "Question " + (decoded.index + 1),
+    };
+  };
   return { saved: saved.map(mark), last: last ? mark(last) : undefined };
 }
 

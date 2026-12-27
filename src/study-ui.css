@@ -82,7 +82,26 @@
 .lcu-reference .checkout-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .lcu-reference .checkout-row span { flex: 1; }
 .lcu-reference .checkout-row input { accent-color: #3049df; }
-.lcu-reference .bookmark-btn.marked { color: var(--blue); background: var(--soft); }
+.lcu-reference .bookmark-btn { position: relative; }
+.lcu-reference .bookmark-btn.marked { color: var(--blue); }
+.lcu-reference .bookmark-btn,
+.lcu-reference .bookmark-btn:hover,
+.lcu-reference .bookmark-btn:active,
+.lcu-reference .bookmark-btn.marked { background: transparent; }
+.lcu-reference .bookmark-pulse {
+  position: absolute; inset: 2px; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--blue); animation: bookmark-pulse 450ms ease-out forwards;
+}
+@keyframes bookmark-pulse {
+  from { opacity: .5; transform: scale(.65); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lcu-reference .bookmark-pulse { display: none; }
+}
+.lcu-reference .unlock-mascot {
+  display: block; width: 120px; height: 130px; object-fit: contain; margin: 0 auto 18px;
+}
 .lcu-reference .reading-answer .answer-copy { font-size: inherit; }
 .lcu-reference .reader-foot .btn, .lcu-reference .reader-foot .bare { gap: 8px; }
 .lcu-reference .study-app > .reader-head { --column: min(720px, calc(100% - 56px)); }
