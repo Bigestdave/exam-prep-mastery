@@ -29013,25 +29013,19 @@ Error generating stack: ` +
                       (0, _.jsxs)("div", {
                         className: "where-stopped",
                         children: [
-                          (0, _.jsxs)("span", {
-                            className: "resume-label",
-                            children: [(0, _.jsx)(xs, { size: 17 }), "Where you stopped"],
+                          (0, _.jsx)(xs, { size: 17 }),
+                          "Where you stopped",
+                        ],
+                      }),
+                      (0, _.jsxs)("div", {
+                        className: "resume-heading",
+                        children: [
+                          (0, _.jsx)("h1", {
+                            tabIndex: -1,
+                            children: f.prompt,
                           }),
                           (0, _.jsx)(gr, {}),
                         ],
-                      }),
-                      (0, _.jsx)("div", {
-                        className: "resume-heading",
-                        children: (0, _.jsx)("h1", {
-                          tabIndex: -1,
-                          children: (0, _.jsx)("a", {
-                            href: `/dashboard?read=${encodeURIComponent(f.id)}`,
-                            onClick: (event) => { event.preventDefault(); o(f.id); },
-                            children: f.course.questions[f.number - 1]?.parts?.length > 1
-                              ? f.course.questions[f.number - 1]?.stem || f.prompt
-                              : f.prompt,
-                          }),
-                        }),
                       }),
                       (0, _.jsxs)("p", {
                         className: "book-meta",
@@ -29042,9 +29036,6 @@ Error generating stack: ` +
                           " Question ",
                           f.label,
                           " of ", f.course.questions.length,
-                          f.course.questions[f.number - 1]?.parts?.length > 1
-                            ? ` · ${f.course.questions[f.number - 1].parts.length} parts`
-                            : "",
                         ],
                       }),
                       (0, _.jsx)(ke, {
