@@ -75,5 +75,5 @@ export function useCourses() {
   const getCoursesByFacultyAndLevel = (faculty: string, level: string) =>
     courses.filter(course => course.isCurrent && course.faculty === faculty && course.level === level);
 
-  return { courses, isLoading: snapshot.isLoading, fetchCourses: () => load(store, true), getCourseById, getCoursesByFacultyAndLevel };
+  return { courses, allCourses: snapshot.rows, isLoading: snapshot.isLoading, fetchCourses: () => load(store, true), getCourseById, getCoursesByFacultyAndLevel };
 }

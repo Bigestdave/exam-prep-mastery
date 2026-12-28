@@ -111,7 +111,7 @@ function SemesterLoadingScreen({ dark }: { dark: boolean }) {
 export default function ReferenceStudy() {
   const { user, profile, isLoading, purchases, addPurchases, logout } = useAuth();
   const { isAdmin } = useAdmin();
-  const { courses, isLoading: coursesLoading } = useCourses();
+  const { allCourses: courses, isLoading: coursesLoading } = useCourses();
   const progress = useStudyProgress(user?.id);
   const navigate = useNavigate();
   const location = useLocation();
@@ -119,7 +119,7 @@ export default function ReferenceStudy() {
   const initialPayment = useMemo(() => user?.id ? readPendingPayment(user.id) : null, [user?.id]);
   const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const requestedCourse = params.get("course");
-  const where = params.get("read") ? "read/" + params.get("read") : params.get("view") === "revision" ? "revision" : "study";
+  const where = params.get("read") ? "read/" + params.get("read") : params.get("view") === "revision" ? "revision" : params.get("view") === "archive" ? "archive" : "study";
   const [rows, setRows] = useState<Row[]>([]);
   const [loadedKey, setLoadedKey] = useState("");
   const [failure, setFailure] = useState("");
@@ -228,11 +228,13 @@ export default function ReferenceStudy() {
     if (destination.startsWith("read/")) {
       const ref = destination.slice(5);
       navigate("/dashboard?read=" + encodeURIComponent(ref), { replace });
-    } else navigate(destination === "revision" ? "/dashboard?view=revision" : "/dashboard", { replace });
+    } else navigate(destination === "revision" ? "/dashboard?view=revision" : destination === "archive" ? "/dashboard?view=archive" : "/dashboard", { replace });
   }, [navigate]);
   const update = useCallback((patch: { saved?: string[]; settings?: Settings; name?: string; dept?: string; level?: string; reviseAt?: string }) => {
     if (patch.saved) {
-      const previous = [...new Set(progress.saved.map(refFor).filter((x): x is string => !!x))];
+      const previous = [...new Set(progress.saved
+        .filter(mark => courses.some(c => c.id === mark.courseId && c.isCurrent))
+        .map(refFor).filter((x): x is string => !!x))];
       const next = new Set(patch.saved);
       const changed = [...new Set([...previous, ...patch.saved])]
         .filter(ref => previous.includes(ref) !== next.has(ref));
@@ -268,7 +270,7 @@ export default function ReferenceStudy() {
         else window.location.assign("/dashboard");
       });
     }
-  }, [progress, refFor, markFor, catalogue, user, profile, toast]);
+  }, [progress, refFor, markFor, catalogue, courses, user, profile, toast]);
   const initializePayment = usePaystackPayment({ publicKey: PAYSTACK_PUBLIC_KEY });
   const verifyCheckout = useCallback(async (payment: PendingPayment): Promise<PaymentResult> => {
     if (!user || !payment.reference || !payment.courseIds.length) return "pending";
@@ -329,7 +331,13 @@ export default function ReferenceStudy() {
       return "failed";
     });
   }, [user, catalogue, initializePayment, verifyCheckout]);
-  const saved = progress.saved.map(refFor).filter((x): x is string => !!x);
+  const saved = progress.saved.filter(mark => courses.some(c => c.id === mark.courseId && c.isCurrent))
+    .map(refFor).filter((x): x is string => !!x);
+  const archived = progress.saved.filter(mark => courses.some(c => c.id === mark.courseId && !c.isCurrent));
+  const archivedRefs = archived.flatMap(mark => {
+    const ref = refFor(mark);
+    return ref ? [{ ...mark, ref, canOpen: mark.index === 0 || purchases.includes(mark.courseId) }] : [];
+  });
   const last = refFor(progress.last);
   const currentRef = params.get("read");
   const currentMark = currentRef ? markFor(currentRef) : undefined;
@@ -339,7 +347,7 @@ export default function ReferenceStudy() {
     name: profile?.full_name?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "Student",
     email: user?.email || "", dept: profile?.faculty || "", level: profile?.level || "",
     unlocked: purchases, saved: [...new Set(saved)], last: last && visible.some(c => last.startsWith(c.slug + "/")) ? last : undefined,
-    read: [...new Set([...history, ...(last ? [last] : [])])], settings, reviseAt,
+    read: [...new Set([...history, ...(last ? [last] : [])])].filter(ref => visible.some(c => ref.startsWith(c.slug + "/"))), settings, reviseAt,
   };
   const props = {
     user: userData, catalogue, where: validRead ? where : where === "revision" ? where : "study",
@@ -347,13 +355,29 @@ export default function ReferenceStudy() {
     initialPayment: initialPayment && initialPayment.courseIds.every(id => catalogue.some(c => c.slug === id)) ? initialPayment : null,
     dark: settings.theme === "Dark" || (settings.theme === "System" && systemDark),
     signOut: () => { void logout().then(() => navigate("/")); },
-    isAdmin, goAdmin: () => navigate("/admin"), departments: allDepartments, levels,
+    isAdmin, goAdmin: () => navigate("/admin"), departments: allDepartments, levels, hasArchived: archived.length > 0,
     syncStatus: progress.syncStatus, offline: false,
     initialCourse: requestedCourse && catalogue.some(c => c.slug === requestedCourse) ? requestedCourse : undefined,
     initialPanel: params.get("panel") || undefined,
     shareLink: (course: Course) => window.location.origin + "/dashboard?read=" + encodeURIComponent(course.slug + "/1"),
   };
   const preparing = isLoading || coursesLoading || !user || !profile || (ids && loadedKey !== loadKey && !rows.length);
+  if (!preparing && !failure && where === "archive") return <div className="lcu-reference">
+    <div className="lcu" data-theme={props.dark ? "dark" : "light"}>
+      <main className="study-single semester-archive">
+        <button className="study-back" onClick={() => go("study")}>← Current semester</button>
+        <h1>Past saved questions</h1>
+        <p className="form-caption">Questions saved in previous semesters are kept here.</p>
+        {archivedRefs.length ? <div className="archive-list">{archivedRefs.map(mark =>
+          <div className="archive-item" key={mark.ref}>
+            <div><p className="form-caption">{mark.code}</p><p>{mark.prompt}</p></div>
+            {mark.canOpen ? <button className="bare" onClick={() => go("read/" + mark.ref)}>Open →</button> :
+              <span className="form-caption">Access unavailable</span>}
+          </div>
+        )}</div> : <p className="form-caption">No past saved questions yet.</p>}
+      </main>
+    </div>
+  </div>;
   return <AnimatePresence mode="wait">
     {preparing ? <SemesterLoadingScreen key="semester-loading" dark={props.dark} /> : failure ? (
       <motion.div

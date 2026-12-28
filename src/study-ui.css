@@ -176,3 +176,23 @@
 @media (prefers-reduced-motion: reduce) {
   .lcu-reference .payment-status .payment-spinner { animation: none; }
 }
+
+.lcu-reference .semester-layout:has(.semester-empty) {
+  display: block; width: min(88%, 560px); margin-top: clamp(36px, 8vh, 96px);
+}
+.lcu-reference .semester-layout .library[hidden] { display: none !important; }
+.lcu-reference .focus-sheet:has(.semester-empty) { padding: clamp(28px, 5vw, 48px); }
+.lcu-reference .semester-empty { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.lcu-reference .semester-empty-mascot { display: block; width: auto; height: clamp(145px, 25vw, 205px); object-fit: contain; margin: 0 auto 25px; }
+.lcu-reference .semester-empty-label { color: var(--muted); font-size: 14px; font-weight: 550; margin: 0 0 9px; }
+.lcu-reference .semester-empty h1 { font: 500 clamp(32px, 5vw, 43px)/1.12 var(--serif); letter-spacing: -.04em; color: var(--ink); margin: 0; text-wrap: balance; }
+.lcu-reference .semester-empty-description { color: var(--muted); font-size: 16px; line-height: 1.55; max-width: 36ch; margin: 14px 0 24px; }
+.lcu-reference .semester-empty .btn { justify-content: center; }
+.lcu-reference .semester-archive-link { color: var(--muted); font-size: 14px; margin-top: 16px; }
+.lcu-reference .archive-list { margin-top: 24px; }
+.lcu-reference .archive-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--rule); padding: 16px 0; }
+.lcu-reference .archive-item .bare { flex: none; }
+@media (max-width: 700px) {
+  .lcu-reference .semester-layout:has(.semester-empty) { width: calc(100% - 48px); margin-top: 32px; }
+  .lcu-reference .focus-sheet:has(.semester-empty) { padding: 28px 22px; }
+}

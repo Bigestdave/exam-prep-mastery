@@ -25270,7 +25270,7 @@ Error generating stack: ` +
     };
 
   function rd(catalogue, dept, level) {
-    return catalogue.filter(c => c.dept === dept && c.level === level);
+    return catalogue.filter(c => c.isCurrent && c.dept === dept && c.level === level);
   }
   function sd(catalogue, slug) { return catalogue.find(c => c.slug === slug); }
   function questionParts(question) {
@@ -28942,6 +28942,7 @@ Error generating stack: ` +
     });
   }
   function fU({ kit: e }) {
+    const reducedMotion = St();
     let {
         catalogue: t,
         user: a,
@@ -29054,13 +29055,19 @@ Error generating stack: ` +
                     ],
                   })
                 : l.length ? (0, _.jsx)(uU, { kit: e }, `${a.dept}-${a.level}`)
-                  : (0, _.jsxs)("header", { className: "semester-label", children: [
-                    (0, _.jsx)("h1", { children: "Your semester" }),
-                    (0, _.jsx)("button", { className: "bare edit-program", onClick: () => s({ name: "edit" }), children: "Edit semester" })
+                  : (0, _.jsxs)("div", { className: "semester-empty", children: [
+                    (0, _.jsx)(ge.img, { className: "semester-empty-mascot", src: "/mascot-empty-box.webp", alt: "",
+                      initial: reducedMotion ? false : { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: reducedMotion ? 0 : 0.35 } }),
+                    (0, _.jsx)("p", { className: "semester-empty-label", children: "Your semester" }),
+                    (0, _.jsx)("h1", { children: "Your courses are coming soon." }),
+                    (0, _.jsx)("p", { className: "semester-empty-description", children: "We’re preparing the courses for your semester. Check back here when they’re published." }),
+                    (0, _.jsx)("button", { className: "btn btn-ink wide", onClick: () => s({ name: "edit" }), children: "Edit semester" }),
+                    e.hasArchived && (0, _.jsx)("button", { className: "bare semester-archive-link", onClick: () => u("archive"), children: "Past saved questions" })
                   ] }),
             }),
             (0, _.jsxs)(ge.section, {
               className: "library",
+              hidden: !l.length,
               initial: { opacity: 0, y: 11 },
               animate: { opacity: 1, y: 0 },
               transition: { ...vt, delay: 0.07 },
@@ -29146,6 +29153,7 @@ Error generating stack: ` +
                       e.syncStatus === "syncing" || e.syncStatus === "loading" ? "Syncing progress…" : "Progress synced",
                   ],
                 }),
+                e.hasArchived && (0, _.jsx)("button", { className: "bare semester-archive-link", onClick: () => u("archive"), children: "Past saved questions" }),
               ],
             }),
           ],
