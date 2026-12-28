@@ -25270,7 +25270,7 @@ Error generating stack: ` +
     };
 
   function rd(catalogue, dept, level) {
-    return catalogue.filter(c => c.isCurrent && c.dept === dept && c.level === level);
+    return catalogue.filter(c => c.dept === dept && c.level === level);
   }
   function sd(catalogue, slug) { return catalogue.find(c => c.slug === slug); }
   function questionParts(question) {
@@ -26759,7 +26759,7 @@ Error generating stack: ` +
                             onClick: () => t("sign-up", w.id, !0),
                             children: [
                               (0, D.jsx)(Mn, { size: 18 }),
-                              a?.saved.includes(w.id)
+                              a?.saved?.includes(w.id)
                                 ? "Saved"
                                 : "Save question",
                             ],
@@ -29170,7 +29170,7 @@ Error generating stack: ` +
         : e.initialPanel === "saved" ? { name: "saved" } : null),
       [l, u] = (0, xr.useState)(() => e.initialPayment?.courseIds || []),
       m = St(),
-      y = rd(r, t.dept, t.level),
+      y = rd(r.filter(course => course.isCurrent), t.dept, t.level),
       g = s.startsWith("read/") ? Mt(r, s.slice(5)) : void 0,
       L = g ? "reader" : s === "revision" ? "revision" : "semester";
     (0, xr.useEffect)(() => {
