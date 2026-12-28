@@ -143,7 +143,7 @@ export default function ReferenceStudy() {
 
   const readCourse = params.get("read")?.split("/")[0];
   const relevant = useMemo(() => courses.filter(c =>
-    (c.faculty === profile?.faculty && c.level === profile?.level) ||
+    (c.isCurrent && c.faculty === profile?.faculty && c.level === profile?.level) ||
     purchases.includes(c.id) || progress.saved.some(m => m.courseId === c.id) ||
     progress.last?.courseId === c.id || c.id === requestedCourse || c.id === readCourse || initialPayment?.courseIds.includes(c.id)
   ), [courses, profile?.faculty, profile?.level, purchases, progress.saved, progress.last, requestedCourse, readCourse, initialPayment]);
@@ -175,7 +175,7 @@ export default function ReferenceStudy() {
   }, [user, ids, loadKey, retry]);
 
   const catalogue = useMemo(() => relevant.map((c, spine) => ({
-    slug: c.id, code: c.code, title: c.title, dept: c.faculty, level: c.level,
+    slug: c.id, code: c.code, title: c.title, dept: c.faculty, level: c.level, isCurrent: c.isCurrent,
     price: c.price, spine,
     questions: rows.filter(r => r.course_id === c.id).sort((a, b) => a.question_index - b.question_index)
       .map(r => ({ index: r.question_index, ...parseQuestionParts(r.question_text, r.answer_text || "") })),
@@ -334,7 +334,7 @@ export default function ReferenceStudy() {
   const currentRef = params.get("read");
   const currentMark = currentRef ? markFor(currentRef) : undefined;
   const validRead = currentRef && currentMark && (currentMark.index === 0 || purchases.includes(currentMark.courseId));
-  const visible = catalogue.filter(c => c.dept === profile?.faculty && c.level === profile?.level);
+  const visible = catalogue.filter(c => c.isCurrent && c.dept === profile?.faculty && c.level === profile?.level);
   const userData = {
     name: profile?.full_name?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "Student",
     email: user?.email || "", dept: profile?.faculty || "", level: profile?.level || "",

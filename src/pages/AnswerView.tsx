@@ -47,7 +47,7 @@ export default function AnswerView() {
   const mark = useMemo(() => id && course && question ? {
     courseId: id, index, code: course.code, prompt: question.question_text,
   } : null, [id, index, course, question]);
-  const semester = courses.filter(c => c.faculty === profile?.faculty && c.level === profile?.level);
+  const semester = courses.filter(c => c.isCurrent && c.faculty === profile?.faculty && c.level === profile?.level);
   const current = questions.filter(q => q.course_id === id).findIndex(q => q.question_index === index);
   const next = current >= 0 ? questions[current + 1] : undefined;
   useEffect(() => {

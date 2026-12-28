@@ -221,6 +221,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          semester_id: string
           code: string
           created_at: string | null
           faculty: string
@@ -232,6 +233,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          semester_id?: string
           code: string
           created_at?: string | null
           faculty: string
@@ -242,6 +244,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          semester_id?: string
           code?: string
           created_at?: string | null
           faculty?: string
@@ -251,7 +254,13 @@ export type Database = {
           title?: string
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [{
+          foreignKeyName: "courses_semester_id_fkey"
+          columns: ["semester_id"]
+          isOneToOne: false
+          referencedRelation: "semester_config"
+          referencedColumns: ["id"]
+        }]
       }
       department_milestones: {
         Row: {
@@ -587,6 +596,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      publish_course_import: {
+        Args: { p_semester_id: string; p_courses: Json }
+        Returns: Json
+      }
+      activate_course_semester: {
+        Args: { p_semester_id: string }
+        Returns: undefined
+      }
       update_study_progress: {
         Args: { p_user_id: string; p_operation: string; p_course_id: string; p_question_index: number }
         Returns: undefined

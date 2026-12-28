@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "@/hooks/use-toast";
 
 export interface Course {
   id: string;
@@ -9,59 +10,70 @@ export interface Course {
   faculty: string;
   level: string;
   price: number;
+  semester_id: string;
+  isCurrent: boolean;
 }
 
-// Module-level cache so revisits show data instantly (stale-while-revalidate).
-let coursesCache: Course[] | null = null;
-const SS_KEY = 'lcu_courses_cache_v1';
-if (coursesCache === null && typeof sessionStorage !== 'undefined') {
-  try {
-    const raw = sessionStorage.getItem(SS_KEY);
-    if (raw) coursesCache = JSON.parse(raw);
-  } catch {}
+type Snapshot = { rows: Course[]; isLoading: boolean; fetchedAt: number };
+type Store = { snapshot: Snapshot; listeners: Set<() => void>; pending?: Promise<void> };
+const stores = new Map<string, Store>();
+const FRESH_FOR = 60_000;
+
+function getStore(key: string): Store {
+  let store = stores.get(key);
+  if (!store) {
+    store = { snapshot: { rows: [], isLoading: true, fetchedAt: 0 }, listeners: new Set() };
+    stores.set(key, store);
+  }
+  return store;
+}
+
+function load(store: Store, force = false): Promise<void> {
+  if (store.pending) return store.pending;
+  if (!force && store.snapshot.fetchedAt && Date.now() - store.snapshot.fetchedAt < FRESH_FOR) return Promise.resolve();
+  store.pending = (async () => {
+    const [{ data: terms, error: termError }, { data, error }] = await Promise.all([
+      supabase.from("semester_config").select("id").eq("is_active", true),
+      supabase.from("courses").select("id, code, title, faculty, level, price, semester_id")
+        .order("created_at", { ascending: true }),
+    ]);
+    if (termError || error) {
+      if (!store.snapshot.fetchedAt) toast({ title: "Couldn't load courses", description: "Check your connection and try again.", variant: "destructive" });
+      store.snapshot = { ...store.snapshot, isLoading: false };
+    } else {
+      const current = terms?.[0]?.id;
+      store.snapshot = {
+        rows: (data || []).map(row => ({ ...row, isCurrent: row.semester_id === current })),
+        isLoading: false, fetchedAt: Date.now(),
+      };
+    }
+    store.listeners.forEach(listener => listener());
+  })().finally(() => { store.pending = undefined; });
+  return store.pending;
 }
 
 export function useCourses() {
-  const [courses, setCourses] = useState<Course[]>(coursesCache ?? []);
-  const [isLoading, setIsLoading] = useState(coursesCache === null);
+  const { user, purchases } = useAuth();
+  const store = getStore(user?.id || "guest");
+  const subscribe = useCallback((listener: () => void) => {
+    store.listeners.add(listener);
+    return () => { store.listeners.delete(listener); };
+  }, [store]);
+  const getSnapshot = useCallback(() => store.snapshot, [store]);
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   useEffect(() => {
-    fetchCourses();
-  }, []);
+    void load(store);
+    const refresh = () => { void load(store); };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [store]);
 
-  const fetchCourses = async () => {
-    if (coursesCache === null) setIsLoading(true);
-    const { data, error } = await supabase
-      .from('courses')
-      .select('id, code, title, faculty, level, price')
-      .order('created_at', { ascending: true });
+  // Keep previously purchased courses available for reading and revision.
+  const courses = useMemo(() => snapshot.rows.filter(row => row.isCurrent || purchases.includes(row.id)), [snapshot.rows, purchases]);
+  const getCourseById = (id: string) => courses.find(course => course.id === id);
+  const getCoursesByFacultyAndLevel = (faculty: string, level: string) =>
+    courses.filter(course => course.isCurrent && course.faculty === faculty && course.level === level);
 
-    if (error) {
-      console.error('Failed to load courses:', error);
-      // Only complain if we have nothing cached to show.
-      if (!coursesCache) {
-        toast({
-          title: "Couldn't load courses",
-          description: "Check your connection and try again.",
-          variant: "destructive",
-        });
-      }
-    } else {
-      const next = data ?? [];
-      coursesCache = next;
-      try { sessionStorage.setItem(SS_KEY, JSON.stringify(next)); } catch {}
-      setCourses(next);
-    }
-    setIsLoading(false);
-  };
-
-  const getCourseById = (id: string) => {
-    return courses.find(c => c.id === id);
-  };
-
-  const getCoursesByFacultyAndLevel = (faculty: string, level: string) => {
-    return courses.filter(c => c.faculty === faculty && c.level === level);
-  };
-
-  return { courses, isLoading, fetchCourses, getCourseById, getCoursesByFacultyAndLevel };
+  return { courses, isLoading: snapshot.isLoading, fetchCourses: () => load(store, true), getCourseById, getCoursesByFacultyAndLevel };
 }

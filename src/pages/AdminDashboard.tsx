@@ -19,6 +19,8 @@ import { AmbassadorApplicationsTab } from "@/components/admin/AmbassadorApplicat
 import { UploadsTab } from "@/components/admin/UploadsTab";
 import { ContentReviewTab } from "@/components/admin/ContentReviewTab";
 import { ContentQueueTab } from "@/components/admin/ContentQueueTab";
+import { CourseImportTab } from "@/components/admin/CourseImportTab";
+import { CohortPromotionTab } from "@/components/admin/CohortPromotionTab";
 import { Badge } from "@/components/ui/badge";
 import { facultyCategories, allDepartments } from "@/data/departments";
 
@@ -428,15 +430,16 @@ function SemesterTab() {
 
   const handleCreateSemester = async () => {
     if (!newSemesterName.trim()) return;
+    if (!/first semester|second semester/i.test(newSemesterName)) {
+      toast({ title: "Include First Semester or Second Semester in the name", variant: "destructive" });
+      return;
+    }
     setCreating(true);
-    // Deactivate all existing
-    await supabase.from("semester_config").update({ is_active: false }).eq("is_active", true);
-    // Create new active
-    const { error } = await supabase.from("semester_config").insert({ name: newSemesterName.trim(), is_active: true });
+    const { error } = await supabase.from("semester_config").insert({ name: newSemesterName.trim(), is_active: false });
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "New semester created", description: "All milestone progress has been reset." });
+      toast({ title: "Draft semester created", description: "Activate it from Course Import when its courses are ready." });
       setNewSemesterName("");
     }
     setCreating(false);
@@ -474,7 +477,7 @@ function SemesterTab() {
               {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <><RefreshCw className="w-4 h-4 mr-1" /> New Semester</>}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">⚠️ Creating a new semester resets all department milestones</p>
+          <p className="text-xs text-muted-foreground">New semesters start as drafts. Activate one from Course Import when ready.</p>
         </CardContent>
       </Card>
 
@@ -622,8 +625,7 @@ export default function AdminDashboard() {
   const openEditDialog = async (course: Course) => {
     setEditingCourse(course); setCode(course.code); setTitle(course.title);
     setFaculty(course.faculty); setLevel(course.level); setPrice(course.price.toString());
-    const existingQuestions = await fetchCourseQuestions(course.id);
-    setQuestions(existingQuestions.length > 0 ? existingQuestions : [{ q: "", a: "" }]);
+    setQuestions([{ q: "", a: "" }]);
     setIsDialogOpen(true);
   };
 
@@ -639,12 +641,6 @@ export default function AdminDashboard() {
     if (editingCourse) {
       const { error: updateError } = await supabase.from('courses').update(courseData).eq('id', editingCourse.id);
       if (updateError) { toast({ title: "Error", description: updateError.message, variant: "destructive" }); setIsSaving(false); return; }
-      await supabase.from('course_questions').delete().eq('course_id', editingCourse.id);
-      if (filteredQuestions.length > 0) {
-        const questionsToInsert = filteredQuestions.map((q, index) => ({ course_id: editingCourse.id, question_index: index, question_text: q.q, answer_text: q.a }));
-        const { error: questionsError } = await supabase.from('course_questions').insert(questionsToInsert);
-        if (questionsError) toast({ title: "Warning", description: "Course updated but questions could not be saved: " + questionsError.message, variant: "destructive" });
-      }
       toast({ title: "Course updated successfully" });
     } else {
       const { data: newCourse, error: insertError } = await supabase.from('courses').insert([courseData]).select().single();
@@ -755,7 +751,7 @@ export default function AdminDashboard() {
                     <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
                   </div>
                 </div>
-                <div className="space-y-2">
+                {editingCourse ? <p className="text-sm text-muted-foreground">Use Course Import to update questions while keeping their existing records.</p> : <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label>Questions</Label>
                     <Button type="button" variant="outline" size="sm" onClick={addQuestion}><Plus className="w-3 h-3 mr-1" />Add Question</Button>
@@ -774,7 +770,7 @@ export default function AdminDashboard() {
                       </Card>
                     ))}
                   </div>
-                </div>
+                </div>}
                 <Button onClick={handleSubmit} className="w-full" disabled={isSaving}>
                   {isSaving ? (<><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving...</>) : (editingCourse ? "Update Course" : "Create Course")}
                 </Button>
@@ -788,6 +784,7 @@ export default function AdminDashboard() {
         <Tabs defaultValue="courses">
           <TabsList aria-label="Admin sections" className="mb-5 flex h-auto w-full flex-wrap justify-start gap-1 sm:mb-6 sm:w-auto">
             <TabsTrigger value="courses" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><BookOpen className="h-4 w-4" />Courses</TabsTrigger>
+            <TabsTrigger value="import" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><Upload className="h-4 w-4" />Course Import</TabsTrigger>
             <TabsTrigger value="queue" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><ClipboardList className="h-4 w-4" />Content Queue</TabsTrigger>
             <TabsTrigger value="review" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><Eye className="h-4 w-4" />Review</TabsTrigger>
             <TabsTrigger value="sales" className="gap-1.5 px-2.5 text-xs sm:gap-2 sm:px-3 sm:text-sm"><DollarSign className="h-4 w-4" />Sales</TabsTrigger>
@@ -852,6 +849,10 @@ export default function AdminDashboard() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="import">
+            <CourseImportTab onPublished={() => void fetchCourses()} />
+          </TabsContent>
+
           <TabsContent value="queue">
             <ContentQueueTab />
           </TabsContent>
@@ -866,6 +867,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="semester">
             <SemesterTab />
+            <div className="mt-6"><CohortPromotionTab /></div>
           </TabsContent>
 
           <TabsContent value="uploads">

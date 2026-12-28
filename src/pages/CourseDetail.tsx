@@ -26,7 +26,7 @@ export default function CourseDetail() {
   const [count, setCount] = useState(0);
   const course = id ? getCourseById(id) : undefined;
   const owned = !!id && purchases.includes(id);
-  const others = courses.filter(c => c.id !== id && c.faculty === course?.faculty && c.level === course?.level && !purchases.includes(c.id));
+  const others = courses.filter(c => c.isCurrent && c.id !== id && c.faculty === course?.faculty && c.level === course?.level && !purchases.includes(c.id));
   const total = (course?.price || 1000) + extra.reduce((sum, key) => sum + (courses.find(c => c.id === key)?.price || 1000), 0);
   const selectedIds = id ? [id, ...extra] : [];
 

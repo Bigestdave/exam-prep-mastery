@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Private course materials, exports and local preparation runs
+/work/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

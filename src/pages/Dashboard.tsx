@@ -14,7 +14,7 @@ export default function Dashboard() {
   const progress = useStudyProgress(user?.id);
   const navigate = useNavigate();
   const [selected, setSelected] = useState("");
-  const visible = courses.filter(c => c.faculty === profile?.faculty && c.level === profile?.level);
+  const visible = courses.filter(c => c.isCurrent && c.faculty === profile?.faculty && c.level === profile?.level);
   const course = visible.find(c => c.id === selected) || visible[0];
   const { questions, isLoading: questionsLoading, error } = useCourseQuestions(course?.id);
   const first = questions.find(q => q.course_id === course?.id && q.question_index === 0);

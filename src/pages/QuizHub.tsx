@@ -13,7 +13,7 @@ export default function QuizHub() {
   const { user, profile, purchases, isLoading: authLoading } = useAuth();
   const { courses, isLoading: coursesLoading } = useCourses();
   const navigate = useNavigate();
-  const semester = useMemo(() => courses.filter(c => c.faculty === profile?.faculty && c.level === profile?.level),
+  const semester = useMemo(() => courses.filter(c => c.isCurrent && c.faculty === profile?.faculty && c.level === profile?.level),
     [courses, profile?.faculty, profile?.level]);
   const [quizIds, setQuizIds] = useState<string[] | null>(null);
   const [failed, setFailed] = useState(false);
